@@ -1,0 +1,3780 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuantBet LAB SIMULATOR — AI Tipster & Monte Carlo 500K</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            quant: {
+              bg: '#090d16',
+              card: '#111827',
+              cardHover: '#161f33',
+              border: '#1e293b',
+              emerald: '#10b981',
+              cyan: '#06b6d4',
+              violet: '#8b5cf6',
+              amber: '#f59e0b',
+              crimson: '#f43f5e'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    .tabular-mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #1e293b;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      background: #06b6d4;
+      border: 2px solid #090d16;
+      margin-top: -5px;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    .glass-header {
+      background: rgba(9, 13, 22, 0.94);
+      backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-violet-500/30 selection:text-violet-200">
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Top Navigation & Brand Header -->
+  <header class="glass-header sticky top-0 z-40 border-b border-quant-border">
+    <div class="max-w-[1640px] mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/30 via-cyan-500/20 to-emerald-500/20 border border-violet-500/50 flex items-center justify-center shadow-lg shadow-violet-500/15">
+          <svg class="w-5 h-5 text-violet-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">
+              QuantBet <span class="text-cyan-400">LAB SIMULATOR</span>
+              <span class="text-violet-400">· 100% API-Football + Bet365</span>
+            </h1>
+            <span class="hidden md:inline-block text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              Cero Datos Estimados · Solo Servidor Real
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">
+            Datos brutos reales (/fixtures, /statistics, /players, /injuries, /odds?bookmaker=8) · 500.000 sims Montecarlo
+          </p>
+        </div>
+      </div>
+
+      <!-- Status Telemetry & Radar Button -->
+      <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+        <button id="btnOpenRadarModal" type="button" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-violet-500/25 flex items-center gap-1.5 transition">
+          <span>🏆 Radar Bot IA Jornada</span>
+          <span id="radarBadgeCount" class="px-1.5 py-0.2 rounded-full bg-white/20 font-mono text-[10px]">0</span>
+        </button>
+
+        <div id="dataSourceBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-mono font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>100% SERVIDOR API</span>
+        </div>
+
+        <div class="hidden xl:flex items-center gap-3 px-3 py-1.5 rounded-xl bg-quant-card border border-quant-border text-xs tabular-mono">
+          <div>
+            <span class="text-slate-400">Req Sesión:</span>
+            <span id="apiReqCount" class="text-cyan-400 font-bold">0</span>
+          </div>
+          <span class="text-slate-700">|</span>
+          <div>
+            <span class="text-slate-400">Cuota API:</span>
+            <span id="apiQuotaRemaining" class="text-emerald-400 font-bold">75.000/día</span>
+          </div>
+          <span class="text-slate-700">|</span>
+          <div>
+            <span class="text-slate-400">Caché:</span>
+            <span id="cacheHitCount" class="text-slate-200 font-bold">0</span>
+          </div>
+        </div>
+
+        <button id="toggleApiDrawerBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span>Log API</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ALWAYS-VISIBLE PERSISTENT API CONNECTION & SERVER DATA PROVENANCE BAR -->
+    <div id="persistentApiHealthBar" class="border-t border-slate-800/90 bg-[#070b13]/95">
+      <div class="max-w-[1640px] mx-auto px-3 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+        <!-- Left: Live API Key & Server Handshake Status -->
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <div id="connStatusPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold">
+            <span id="connStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+            <span id="connStatusText">CONECTANDO CON SERVIDOR API-FOOTBALL...</span>
+          </div>
+          <span id="connAccountSummary" class="text-slate-400 hidden sm:inline">
+            Host: v3.football.api-sports.io
+          </span>
+        </div>
+
+        <!-- Right: Data Provenance Guarantee & Raw Server Audit Button -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <div id="dataProvenancePill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-semibold">
+            <span id="dataProvenanceText">📡 CARGANDO DATOS REALES DESDE API-FOOTBALL...</span>
+          </div>
+          <button id="btnOpenServerAudit" type="button" class="px-2.5 py-0.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-bold transition">
+            🔍 Auditar JSON Crudo del Servidor
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1640px] w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
+
+    <!-- SECTION 1: API-FOOTBALL V3 CONNECTION, QUOTA (75,000/DAY) & RATE PACING -->
+    <section class="bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-quant-border">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">
+            1. Conexión Directa API-Football v3 (v3.football.api-sports.io) · 100% Datos Reales Sin Estimaciones
+          </h2>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnCheckStatus" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition flex items-center gap-1.5">
+            <span>📊 Verificar Cuota (/status)</span>
+          </button>
+          <button id="btnClearCache" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-semibold transition">
+            🗑️ Limpiar Caché (<span id="cacheEntryCount">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- Strict No-Estimation Policy Banner -->
+      <div class="bg-[#090d16] border border-emerald-500/35 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs font-bold text-emerald-300">
+          <span>🛡️ POLÍTICA ESTRICTA DE DATOS REALES:</span>
+          <span class="font-normal text-slate-300">Todos los partidos, estadísticas, jugadores, lesiones y cuotas provienen exclusivamente de API-Football v3 + Bet365 (ID: 8).</span>
+        </div>
+        <span id="lastServerHandshakeLabel" class="text-[11px] font-mono text-slate-400">
+          Conectando con servidor...
+        </span>
+      </div>
+
+      <!-- API Key, Rate Plan & Load Real Fixtures Controls -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <!-- API Key Input with Show/Hide, Copy, Clear -->
+        <div class="lg:col-span-5">
+          <div class="flex items-center justify-between mb-1">
+            <label for="apiKeyInput" class="text-[11px] font-medium text-slate-400">Clave API-Football v3 (x-apisports-key)</label>
+            <span class="text-[10px] font-mono text-emerald-400">Guardada en localStorage</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div class="relative flex-1">
+              <input id="apiKeyInput" type="password" value="fee0fdb06a92e459511d41ba7f72b60a" placeholder="Introduce tu clave API-Football..." class="w-full bg-[#090d16] border border-quant-border focus:border-cyan-500 rounded-xl pl-3 pr-9 py-2 text-xs font-mono text-slate-100 outline-none" />
+              <button id="toggleApiKeyVis" type="button" title="Mostrar / Ocultar clave" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+              </button>
+            </div>
+            <button id="btnCopyApiKey" type="button" title="Copiar clave API" class="px-2.5 py-2 rounded-xl bg-[#090d16] hover:bg-slate-800 border border-quant-border text-xs text-slate-300 transition">
+              Copiar
+            </button>
+            <button id="btnClearApiKey" type="button" title="Limpiar clave API" class="px-2.5 py-2 rounded-xl bg-[#090d16] hover:bg-rose-950/50 border border-quant-border text-xs text-rose-400 transition">
+              Limpiar
+            </button>
+          </div>
+        </div>
+
+        <!-- Rate Limit / Plan Selector -->
+        <div class="lg:col-span-4">
+          <label for="ratePlanSelect" class="block text-[11px] font-medium text-slate-400 mb-1">Velocidad de Peticiones & Plan API</label>
+          <select id="ratePlanSelect" class="w-full bg-[#090d16] border border-quant-border focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none">
+            <option value="ultra" selected>Plan Ultra / Pro+ (450 req/min - 75.000/día)</option>
+            <option value="free">Plan Free (10 req/min - 100/día · Cola Segura)</option>
+          </select>
+        </div>
+
+        <!-- Load Real Fixtures CTA Button -->
+        <div class="lg:col-span-3">
+          <button id="btnLoadRealApi" type="button" class="w-full bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-xs py-2.5 px-4 rounded-xl shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+            <span>📡 Actualizar Partidos desde API</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Real-Time Progress Bar for API Raw Ingestion & Batch AI Scanning -->
+      <div id="apiProgressWrapper" class="hidden bg-[#090d16] border border-cyan-500/30 rounded-xl p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between text-[11px] font-mono">
+          <span id="apiProgressLabel" class="text-cyan-300 font-semibold">Descargando datos brutos desde API-Football v3...</span>
+          <span id="apiProgressPercent" class="text-white font-bold">0%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+          <div id="apiProgressBar" class="h-full bg-gradient-to-r from-violet-500 via-cyan-400 to-emerald-400 transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Collapsible Technical API Console -->
+      <div id="apiLogDrawer" class="hidden pt-2 border-t border-quant-border">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-mono text-cyan-400 font-semibold">CONSOLA API-FOOTBALL v3 (/status, /fixtures, /statistics, /players, /headtohead, /injuries, /odds?bookmaker=8)</span>
+          <button id="btnClearLog" type="button" class="text-[11px] text-slate-400 hover:underline font-mono">Limpiar Consola</button>
+        </div>
+        <div id="apiLogOutput" class="bg-[#060910] border border-slate-800 rounded-xl p-2.5 h-32 overflow-y-auto font-mono text-[11px] text-slate-300 space-y-1">
+          <div class="text-slate-500">[SYSTEM] QuantBet LAB SIMULATOR conectado exclusivamente a API-Football v3 + Bet365 (#8).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: LEAGUES DROPDOWN, SEASON, DAY-BY-DAY NAVIGATION & BATCH AI SCAN -->
+    <section class="bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+        <!-- Competition Dropdown (All 16 Requested Leagues) -->
+        <div class="lg:col-span-4">
+          <label for="leagueSelect" class="block text-[11px] font-medium text-slate-400 mb-1">Competición / Liga (IDs Oficiales API-Football v3)</label>
+          <select id="leagueSelect" class="w-full bg-[#090d16] border border-quant-border focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-slate-100 font-medium outline-none">
+            <optgroup label="Principales Competiciones">
+              <option value="140" selected>🇪🇸 LaLiga EA Sports (ID: 140)</option>
+              <option value="39">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (ID: 39)</option>
+              <option value="135">🇮🇹 Serie A (ID: 135)</option>
+              <option value="78">🇩🇪 Bundesliga (ID: 78)</option>
+              <option value="61">🇫🇷 Ligue 1 (ID: 61)</option>
+              <option value="2">🇪🇺 UEFA Champions League (ID: 2)</option>
+              <option value="3">🇪🇺 UEFA Europa League (ID: 3)</option>
+              <option value="848">🇪🇺 UEFA Conference League (ID: 848)</option>
+            </optgroup>
+            <optgroup label="Ligas Europeas y Segundas Solicitadas">
+              <option value="88">🇳🇱 Eredivisie — Holanda (ID: 88)</option>
+              <option value="94">🇵🇹 Primeira Liga — Portugal (ID: 94)</option>
+              <option value="119">🇩🇰 Superliga — Dinamarca (ID: 119)</option>
+              <option value="103">🇳🇴 Eliteserien — Noruega (ID: 103)</option>
+              <option value="113">🇸🇪 Allsvenskan — Suecia (ID: 113)</option>
+              <option value="203">🇹🇷 Süper Lig — Turquía (ID: 203)</option>
+              <option value="141">🇪🇸 LaLiga Hypermotion (ID: 141)</option>
+              <option value="40">🏴󠁧󠁢󠁥󠁮󠁧󠁿 EFL Championship (ID: 40)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <!-- Season Selector (with auto-fallback for calendar year leagues) -->
+        <div class="lg:col-span-2">
+          <label for="seasonSelect" class="block text-[11px] font-medium text-slate-400 mb-1" title="Temporada oficial en API-Football">Temporada</label>
+          <select id="seasonSelect" class="w-full bg-[#090d16] border border-quant-border focus:border-cyan-500 rounded-xl px-3 py-2 text-xs font-mono text-slate-200 outline-none">
+            <option value="2026" selected>2026 (Auto-Fallback)</option>
+            <option value="2025">2025</option>
+            <option value="2024">2024</option>
+          </select>
+        </div>
+
+        <!-- Day-by-Day Navigation -->
+        <div class="lg:col-span-6">
+          <div class="flex items-center justify-between mb-1">
+            <label for="datePicker" class="text-[11px] font-medium text-slate-400">Navegación por Fecha (Día a Día) o Próxima Jornada</label>
+            <span id="weekendFilterHint" class="text-[11px] font-mono text-cyan-400">Vista: Día Individual</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnPrevDay" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#090d16] hover:bg-slate-800 border border-quant-border text-xs text-slate-200 transition">
+              « -1 Día
+            </button>
+            <input id="datePicker" type="date" class="bg-[#090d16] border border-quant-border focus:border-cyan-500 rounded-xl px-2.5 py-1.5 text-xs font-mono text-slate-100 outline-none" />
+            <button id="btnToday" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 border border-cyan-500/50 text-xs font-bold text-cyan-300 transition">
+              Hoy
+            </button>
+            <button id="btnNextDay" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#090d16] hover:bg-slate-800 border border-quant-border text-xs text-slate-200 transition">
+              +1 Día »
+            </button>
+            <button id="btnWeekend" type="button" class="px-2.5 py-1.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/40 text-xs font-semibold text-violet-300 transition">
+              📅 Fin de Semana
+            </button>
+            <button id="btnNext10Fixtures" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition">
+              ⏭️ Próximos 10
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Weekend Sub-Filter Day Pills (Visible when Fin de Semana is active) -->
+      <div id="weekendSubPills" class="hidden flex flex-wrap items-center gap-1.5 pt-2 border-t border-quant-border">
+        <span class="text-[11px] text-slate-400 mr-1">Filtrar día del fin de semana:</span>
+        <div id="weekendPillsList" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Fixtures List Header + Global AI Bot Scan Button -->
+      <div class="pt-2.5 border-t border-quant-border flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span id="fixturesHeaderLabel" class="text-xs font-bold text-slate-200">
+            Partidos reales en servidor (0)
+          </span>
+          <p class="text-[11px] text-slate-400">
+            Pulsa "Analizar y Simular" en un encuentro para descargar sus datos brutos y cuotas de Bet365 (#8) desde API-Football.
+          </p>
+        </div>
+
+        <button id="btnScanAllMatchday" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 via-purple-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white text-xs font-extrabold shadow-lg shadow-violet-500/25 transition flex items-center gap-2">
+          <span>🤖 Bot IA: Escanear Toda la Jornada</span>
+        </button>
+      </div>
+
+      <!-- Fixtures Cards Strip -->
+      <div id="fixturesStrip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
+        <!-- Populated dynamically from API-Football -->
+      </div>
+    </section>
+
+    <!-- SECTION 3: EXPONENTIAL TIME-DECAY (λ) & INJURY WEIGHTING -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Exponential Time Decay Panel -->
+      <div class="lg:col-span-7 bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-[11px] font-bold">
+                wᵢ = e^(-λ · Δtᵢ)
+              </span>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">
+                Decaimiento Temporal Exponencial (Recalcula 500K Sims + Bot IA)
+              </h3>
+            </div>
+            <div class="flex items-center gap-2 tabular-mono text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-[#090d16] border border-quant-border text-cyan-400 font-bold">
+                λ = <span id="lambdaValueLabel">0.12</span>
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-[#090d16] border border-quant-border text-amber-400 font-bold">
+                Vida Media: <span id="halfLifeLabel">5.8</span> P
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 mb-3">
+            <span class="text-[11px] font-mono text-slate-400">0.00 (Uniforme)</span>
+            <input id="lambdaSlider" type="range" min="0" max="0.35" step="0.01" value="0.12" class="flex-1" />
+            <span class="text-[11px] font-mono text-cyan-400">0.35 (Forma Reciente)</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+            <span>Pesos Normalizados (w₁ … w₁₀) aplicados a los 10 partidos reales (/fixtures?last=10)</span>
+            <span class="font-mono text-slate-300">P1 (Reciente) → P10 (Antiguo)</span>
+          </div>
+          <div id="decayBarsContainer" class="grid grid-cols-10 gap-1.5 items-end h-16 bg-[#090d16] border border-quant-border rounded-xl p-2">
+            <!-- Bars rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Injury Impact Control Panel -->
+      <div class="lg:col-span-5 bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">
+                Ponderación por Lesiones y Sanciones Reales (/injuries)
+              </h3>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-[#090d16] border border-quant-border px-2.5 py-1 rounded-lg">
+              <input id="injuryMasterToggle" type="checkbox" checked class="rounded bg-slate-900 border-slate-700 text-emerald-500 focus:ring-0" />
+              <span class="text-[11px] font-semibold text-emerald-400">Ponderación ON</span>
+            </label>
+          </div>
+          <div id="quickInjuriesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-28 overflow-y-auto pr-1">
+            <!-- Populated dynamically from /injuries -->
+          </div>
+        </div>
+
+        <div class="mt-2 pt-2 border-t border-quant-border flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+          <span class="text-slate-400">Impacto Activo:</span>
+          <div class="flex items-center gap-3">
+            <span id="homeInjuryPenaltyTag" class="text-rose-400">Local: -0.0% Atq</span>
+            <span id="awayInjuryPenaltyTag" class="text-rose-400">Visitante: -0.0% Atq</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACTIVE MATCH BANNER & MAIN TABS -->
+    <section class="bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3.5 border-b border-quant-border">
+        <div class="flex items-center gap-3">
+          <div id="homeBadgeCircle" class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center font-mono font-extrabold text-sm text-cyan-300">
+            LOC
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="matchTitle" class="text-base sm:text-lg font-extrabold text-white tracking-tight">
+                Conectando con API-Football...
+              </h2>
+              <span id="matchRoundBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                Jornada —
+              </span>
+              <span id="realOddsBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                Bet365 (#8)
+              </span>
+              <span id="matchServerProofBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/35">
+                📡 Esperando respuesta servidor...
+              </span>
+            </div>
+            <p id="matchSubtitle" class="text-xs text-slate-400 mt-0.5">
+              Estadio · Fecha y Hora
+            </p>
+          </div>
+          <div id="awayBadgeCircle" class="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-500/40 flex items-center justify-center font-mono font-extrabold text-sm text-rose-300">
+            VIS
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="px-3 py-1.5 rounded-xl bg-[#090d16] border border-quant-border flex items-center gap-2.5 text-xs tabular-mono">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span class="text-slate-400">Montecarlo:</span>
+            <span class="text-white font-bold">500.000</span>
+            <span class="text-slate-700">|</span>
+            <span id="simComputeTime" class="text-emerald-400 font-bold">— ms</span>
+          </div>
+          <button id="btnResimulate" type="button" class="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-bold transition">
+            🔄 Recalcular 500K + Bot IA
+          </button>
+        </div>
+      </div>
+
+      <!-- Primary Navigation Tabs (AI Tipster Bot First!) -->
+      <div class="flex flex-wrap items-center gap-2 pt-3">
+        <button type="button" data-tab="aibot" class="main-tab-btn px-4 py-2 rounded-xl text-xs font-extrabold bg-violet-600 text-white shadow-md shadow-violet-500/25 transition">
+          🤖 Bot IA: Apuestas Bet365 (#8)
+        </button>
+        <button type="button" data-tab="simulation" class="main-tab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-[#090d16] hover:bg-slate-800 text-slate-300 border border-quant-border transition">
+          📊 Simulación 500K & Variables
+        </button>
+        <button type="button" data-tab="players" class="main-tab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-[#090d16] hover:bg-slate-800 text-slate-300 border border-quant-border transition">
+          🏃 Jugadores Reales (/90')
+        </button>
+        <button type="button" data-tab="history" class="main-tab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-[#090d16] hover:bg-slate-800 text-slate-300 border border-quant-border transition">
+          📜 Últimos 10 & H2H (Top 5)
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================================== -->
+    <!-- TAB 1 (DEFAULT): BOT IA ANALISTA & TIPSTER CUANTITATIVO AUTÓNOMO         -->
+    <!-- ======================================================================== -->
+    <div id="tab-aibot" class="tab-panel space-y-4">
+      <!-- Bankroll & Risk Profile Control Bar -->
+      <div class="bg-quant-card border border-violet-500/30 rounded-2xl p-4 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-violet-500/20 border border-violet-500/40 text-violet-300 font-mono text-[11px] font-bold">
+                SOLO CUOTAS REALES BET365 (#8)
+              </span>
+              <h3 class="text-sm font-extrabold text-white">
+                Gestión de Banca (Criterio de Kelly Fraccional) & Cuotas API-Football
+              </h3>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Cruza 500.000 sims Montecarlo sobre datos brutos reales + forma decaída (λ) + H2H + lesiones + cuotas reales de Bet365 (/odds?bookmaker=8).
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Bankroll EUR -->
+            <div>
+              <label for="bankrollInput" class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Bankroll (€)</label>
+              <input id="bankrollInput" type="number" min="10" step="10" value="1000" class="w-28 bg-[#090d16] border border-quant-border focus:border-violet-500 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-emerald-400 outline-none" />
+            </div>
+
+            <!-- Risk Profile -->
+            <div>
+              <label for="riskProfileSelect" class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Perfil de Riesgo Kelly</label>
+              <select id="riskProfileSelect" class="bg-[#090d16] border border-quant-border focus:border-violet-500 rounded-xl px-3 py-1.5 text-xs text-slate-100 font-semibold outline-none">
+                <option value="conservative">🛡️ Conservador (Kelly 0.25x · Prob ≥ 56%)</option>
+                <option value="balanced" selected>⚖️ Equilibrado EV+ (Kelly 0.45x · Edge ≥ +2.5%)</option>
+                <option value="aggressive">🔥 Agresivo Value (Kelly 0.70x · Cuotas Altas EV+)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Pick Hero Card + Narrative Automated Spanish Report -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <!-- Hero Top Pick Card -->
+        <div id="aiTopPickCard" class="xl:col-span-5 bg-gradient-to-br from-[#13192b] via-[#111827] to-[#1a1333] border border-violet-500/50 rounded-2xl p-5 shadow-2xl flex flex-col justify-between space-y-4">
+          <div class="text-xs text-slate-400">Esperando descarga de datos reales desde API-Football...</div>
+        </div>
+
+        <!-- Automated Spanish Quantitative Narrative & Risk Alerts -->
+        <div class="xl:col-span-7 bg-quant-card border border-quant-border rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between border-b border-quant-border pb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-violet-400 animate-pulse"></span>
+                <h4 class="text-xs font-extrabold uppercase tracking-wider text-violet-300">
+                  Informe Analítico Autónomo del Bot IA (100% Datos Reales Servidor)
+                </h4>
+              </div>
+              <span class="text-[11px] font-mono text-slate-400">Sin estimaciones</span>
+            </div>
+
+            <!-- Main Narrative Paragraph -->
+            <div id="aiNarrativeBody" class="text-xs sm:text-[13px] leading-relaxed text-slate-200 space-y-2.5">
+              <p class="text-slate-400">Descargando estadísticas reales de los últimos 10 partidos, H2H, bajas y cuotas de Bet365...</p>
+            </div>
+          </div>
+
+          <!-- Statistical Risk Alerts & Traps -->
+          <div id="aiRiskAlertsBox" class="bg-amber-500/10 border border-amber-500/35 rounded-xl p-3 space-y-1.5">
+            <div class="text-xs text-amber-200">Verificando convergencia estadística del servidor...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Secondary Best Picks by Category + Highlighted Player Props -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Best Secondary Picks by Market -->
+        <div class="lg:col-span-7 bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-300">
+              Mejores Selecciones por Familia de Mercado (Bet365 #8)
+            </h4>
+            <span class="text-[11px] font-mono text-slate-400">Solo cuotas reales</span>
+          </div>
+          <div id="aiSecondaryPicksGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Highlighted Player Props from AI Bot -->
+        <div class="lg:col-span-5 bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300">
+              Rendimiento Individual Real (/fixtures/players · Poisson /90')
+            </h4>
+            <span class="text-[11px] font-mono text-slate-400">Prob. Empírica Real</span>
+          </div>
+          <div id="aiPlayerPropsList" class="space-y-2.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Real Bet365 (/odds?bookmaker=8) Quantitative Value Scanner Table -->
+      <div class="bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-quant-border">
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-white">
+              Mercados Reales de Bet365 (/odds?bookmaker=8) — Probabilidad 500K vs. Cuota Real API-Football
+            </h4>
+            <p class="text-[11px] text-slate-400">
+              Muestra todos los mercados full-time reales descargados de Bet365 (ID: 8) para este partido. Nunca inventa cuotas estimadas.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] font-mono">
+            <span id="bet365MarketsCountBadge" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0 mercados reales Bet365 (#8)</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-quant-border text-[10px] font-mono uppercase text-slate-400">
+                <th class="py-2 pr-2">Mercado Bet365 (#8)</th>
+                <th class="py-2 px-2">Selección</th>
+                <th class="py-2 px-2 text-right text-cyan-300">Prob. 500K</th>
+                <th class="py-2 px-2 text-right text-slate-300">Cuota Justa</th>
+                <th class="py-2 px-2 text-center text-amber-300">Cuota Bet365</th>
+                <th class="py-2 px-2 text-center">Origen</th>
+                <th class="py-2 px-2 text-right">EV+ / Edge</th>
+                <th class="py-2 px-2 text-center">Alineación</th>
+                <th class="py-2 pl-2 text-right text-emerald-300">Stake Kelly (€)</th>
+              </tr>
+            </thead>
+            <tbody id="aiMarketsTableBody" class="divide-y divide-slate-800/70 text-xs tabular-mono">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================== -->
+    <!-- TAB 2: 500K MONTE CARLO SIMULATION, TOP 10 SCORELINES & 7 STATS          -->
+    <!-- ======================================================================== -->
+    <div id="tab-simulation" class="tab-panel hidden space-y-4">
+      <!-- 1X2, Over 2.5 & BTTS Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div class="bg-quant-card border border-quant-border rounded-2xl p-3.5">
+          <div class="text-[11px] text-slate-400 font-medium mb-1">1 · Victoria Local</div>
+          <div class="flex items-baseline justify-between">
+            <span id="probHomeWin" class="text-xl sm:text-2xl font-extrabold text-emerald-400 tabular-mono">—%</span>
+            <span id="oddsHomeWin" class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">Justa —</span>
+          </div>
+          <div id="countHomeWin" class="text-[11px] font-mono text-slate-500 mt-1">— / 500.000</div>
+        </div>
+
+        <div class="bg-quant-card border border-quant-border rounded-2xl p-3.5">
+          <div class="text-[11px] text-slate-400 font-medium mb-1">X · Empate</div>
+          <div class="flex items-baseline justify-between">
+            <span id="probDraw" class="text-xl sm:text-2xl font-extrabold text-amber-400 tabular-mono">—%</span>
+            <span id="oddsDraw" class="text-xs font-mono px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300">Justa —</span>
+          </div>
+          <div id="countDraw" class="text-[11px] font-mono text-slate-500 mt-1">— / 500.000</div>
+        </div>
+
+        <div class="bg-quant-card border border-quant-border rounded-2xl p-3.5">
+          <div class="text-[11px] text-slate-400 font-medium mb-1">2 · Victoria Visitante</div>
+          <div class="flex items-baseline justify-between">
+            <span id="probAwayWin" class="text-xl sm:text-2xl font-extrabold text-rose-400 tabular-mono">—%</span>
+            <span id="oddsAwayWin" class="text-xs font-mono px-2 py-0.5 rounded bg-rose-500/10 border border-rose-500/30 text-rose-300">Justa —</span>
+          </div>
+          <div id="countAwayWin" class="text-[11px] font-mono text-slate-500 mt-1">— / 500.000</div>
+        </div>
+
+        <div class="bg-quant-card border border-quant-border rounded-2xl p-3.5">
+          <div class="text-[11px] text-slate-400 font-medium mb-1">Más de 2.5 Goles (O2.5)</div>
+          <div class="flex items-baseline justify-between">
+            <span id="probOver25" class="text-xl sm:text-2xl font-extrabold text-cyan-400 tabular-mono">—%</span>
+            <span id="oddsOver25" class="text-xs font-mono px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">Justa —</span>
+          </div>
+          <div id="countOver25" class="text-[11px] font-mono text-slate-500 mt-1">— / 500.000</div>
+        </div>
+
+        <div class="col-span-2 sm:col-span-1 bg-quant-card border border-quant-border rounded-2xl p-3.5">
+          <div class="text-[11px] text-slate-400 font-medium mb-1">Ambos Marcan (BTTS Sí)</div>
+          <div class="flex items-baseline justify-between">
+            <span id="probBtts" class="text-xl sm:text-2xl font-extrabold text-purple-400 tabular-mono">—%</span>
+            <span id="oddsBtts" class="text-xs font-mono px-2 py-0.5 rounded bg-purple-500/10 border border-purple-500/30 text-purple-300">Justa —</span>
+          </div>
+          <div id="countBtts" class="text-[11px] font-mono text-slate-500 mt-1">— / 500.000</div>
+        </div>
+      </div>
+
+      <!-- Top 10 Exact Scorelines + Interactive Over/Under & 7-Variable Breakdown -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <!-- Top 10 Exact Scorelines -->
+        <div class="xl:col-span-5 bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">
+                Top 10 Marcadores Exactos Más Comunes
+              </h3>
+              <p class="text-[11px] text-slate-400">Frecuencia exacta sobre 500.000 simulaciones</p>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-[11px]">
+              TOP 10
+            </span>
+          </div>
+          <div id="top10ScorelinesList" class="space-y-2"></div>
+        </div>
+
+        <!-- Interactive O/U Line Simulator + 7-Stats Table -->
+        <div class="xl:col-span-7 space-y-4">
+          <div class="bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                  Simulador Interactivo de Líneas Over / Under (500.000 Trayectorias)
+                </h3>
+                <p class="text-[11px] text-slate-400">Evalúa cualquier línea sobre los 500.000 escenarios simulados</p>
+              </div>
+              <span class="text-[11px] font-mono text-slate-400">Empírico Exacto</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+              <div>
+                <label for="ouMetricSelect" class="block text-[11px] text-slate-400 mb-1">Estadística</label>
+                <select id="ouMetricSelect" class="w-full bg-[#090d16] border border-quant-border rounded-xl px-3 py-2 text-xs text-slate-200 outline-none">
+                  <option value="goals">Goles</option>
+                  <option value="shots">Remates Totales</option>
+                  <option value="shotsOnTarget">Remates a Puerta</option>
+                  <option value="corners" selected>Córners</option>
+                  <option value="fouls">Faltas Cometidas</option>
+                  <option value="cards">Tarjetas Totales</option>
+                  <option value="offsides">Fueras de Juego</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="ouScopeSelect" class="block text-[11px] text-slate-400 mb-1">Ámbito</label>
+                <select id="ouScopeSelect" class="w-full bg-[#090d16] border border-quant-border rounded-xl px-3 py-2 text-xs text-slate-200 outline-none">
+                  <option value="total" selected>Total Partido (Local + Visitante)</option>
+                  <option value="home">Solo Equipo Local</option>
+                  <option value="away">Solo Equipo Visitante</option>
+                </select>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="ouLineSlider" class="text-[11px] text-slate-400">Línea</label>
+                  <span id="ouLineBadge" class="text-xs font-mono font-bold text-cyan-400">9.5</span>
+                </div>
+                <input id="ouLineSlider" type="range" min="0.5" max="35.5" step="0.5" value="9.5" class="w-full mt-2" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-[#090d16] border border-emerald-500/30 rounded-xl p-3 flex items-center justify-between">
+                <div>
+                  <div id="ouOverLabel" class="text-xs font-bold text-emerald-400">MÁS DE 9.5 (OVER)</div>
+                  <div id="ouOverCount" class="text-[11px] font-mono text-slate-400 mt-0.5">— / 500.000 sims</div>
+                </div>
+                <div class="text-right tabular-mono">
+                  <div id="ouOverProb" class="text-xl font-extrabold text-white">—%</div>
+                  <div id="ouOverOdds" class="text-xs text-emerald-400 font-semibold">Justa —</div>
+                </div>
+              </div>
+
+              <div class="bg-[#090d16] border border-rose-500/30 rounded-xl p-3 flex items-center justify-between">
+                <div>
+                  <div id="ouUnderLabel" class="text-xs font-bold text-rose-400">MENOS DE 9.5 (UNDER)</div>
+                  <div id="ouUnderCount" class="text-[11px] font-mono text-slate-400 mt-0.5">— / 500.000 sims</div>
+                </div>
+                <div class="text-right tabular-mono">
+                  <div id="ouUnderProb" class="text-xl font-extrabold text-white">—%</div>
+                  <div id="ouUnderOdds" class="text-xs text-rose-400 font-semibold">Justa —</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">
+                  Desglose Completo de las 7 Variables Simuladas (Goles, Remates, Córners, Faltas, Tarjetas, F. Juego)
+                </h3>
+                <p class="text-[11px] text-slate-400">Media (μ), Mediana (P50), Intervalo 80% (P10 – P90) y Desviación (σ)</p>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-quant-border text-[11px] font-mono uppercase text-slate-400">
+                    <th class="py-2 pr-3">Métrica</th>
+                    <th class="py-2 px-2 text-right text-cyan-300">Local μ</th>
+                    <th class="py-2 px-2 text-right text-rose-300">Visit. μ</th>
+                    <th class="py-2 px-2 text-right text-white">Total μ</th>
+                    <th class="py-2 px-2 text-center">Mediana</th>
+                    <th class="py-2 px-2 text-center">Rango P10–P90</th>
+                    <th class="py-2 pl-2 text-right">Desv. σ</th>
+                  </tr>
+                </thead>
+                <tbody id="statsBreakdownTbody" class="divide-y divide-slate-800/70 text-xs tabular-mono"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================== -->
+    <!-- TAB 3: PLAYER STATISTICS (/90')                                          -->
+    <!-- ======================================================================== -->
+    <div id="tab-players" class="tab-panel hidden space-y-4">
+      <div class="bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-quant-border">
+          <div>
+            <h3 class="text-sm font-bold text-white">
+              Estadísticas Reales de Jugadores (/90') — Remates Totales, A Puerta, Faltas Cometidas y Recibidas
+            </h3>
+            <p class="text-xs text-slate-400">
+              Calculado exclusivamente desde registros reales (/fixtures/players) ponderados por decaimiento temporal λ.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-xl bg-[#090d16] border border-quant-border p-1 text-xs">
+              <button type="button" data-player-team="ALL" class="player-team-filter px-3 py-1 rounded-lg bg-cyan-500 text-slate-950 font-bold transition">Todos</button>
+              <button type="button" data-player-team="HOME" class="player-team-filter px-3 py-1 rounded-lg text-slate-300 hover:text-white transition">Local</button>
+              <button type="button" data-player-team="AWAY" class="player-team-filter px-3 py-1 rounded-lg text-slate-300 hover:text-white transition">Visitante</button>
+            </div>
+            <select id="playerSortSelect" class="bg-[#090d16] border border-quant-border rounded-xl px-3 py-1.5 text-xs text-slate-200 outline-none">
+              <option value="shotsPer90">Ordenar: Remates / 90'</option>
+              <option value="sotPer90">Ordenar: Remates a Puerta / 90'</option>
+              <option value="foulsCommittedPer90">Ordenar: Faltas Cometidas / 90'</option>
+              <option value="foulsDrawnPer90">Ordenar: Faltas Recibidas / 90'</option>
+              <option value="prob1Sot">Ordenar: Prob. ≥1 Remate a Puerta</option>
+              <option value="prob2Fouls">Ordenar: Prob. ≥2 Faltas Cometidas</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-quant-border text-[11px] font-mono uppercase text-slate-400">
+                <th class="py-2.5 pr-3">Jugador</th>
+                <th class="py-2.5 px-2">Equipo</th>
+                <th class="py-2.5 px-2 text-center">Pos.</th>
+                <th class="py-2.5 px-2 text-right">Part. / Min</th>
+                <th class="py-2.5 px-2 text-right text-cyan-300">Remates (P / 90')</th>
+                <th class="py-2.5 px-2 text-right text-emerald-300">A Puerta (P / 90')</th>
+                <th class="py-2.5 px-2 text-right text-amber-300">Faltas Com. (P / 90')</th>
+                <th class="py-2.5 px-2 text-right text-purple-300">Faltas Rec. (P / 90')</th>
+                <th class="py-2.5 px-2 text-right">Prob. ≥1 A Puerta</th>
+                <th class="py-2.5 pl-2 text-right">Prob. ≥2 Faltas</th>
+              </tr>
+            </thead>
+            <tbody id="playersTableBody" class="divide-y divide-slate-800/70 text-xs tabular-mono"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================== -->
+    <!-- TAB 4: HISTORICAL LAST 10 & H2H (TOP 5)                                  -->
+    <!-- ======================================================================== -->
+    <div id="tab-history" class="tab-panel hidden space-y-4">
+      <div class="bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">
+              Resumen Automático de Estadísticas Reales (Últimos 10 Local vs. Últimos 10 Visitante)
+            </h3>
+            <p class="text-xs text-slate-400">Comparativa entre promedios brutos reales y promedios ponderados con decaimiento temporal λ.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 font-mono text-xs">/fixtures?last=10 + /statistics</span>
+        </div>
+        <div id="last10SummaryGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </div>
+
+      <div class="bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white">Últimos 5 Enfrentamientos Directos Reales (H2H)</h3>
+            <p class="text-xs text-slate-400">Historial oficial entre ambos equipos (/fixtures/headtohead?last=5).</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 font-mono text-xs">H2H · Top 5</span>
+        </div>
+        <div id="h2hSummaryBlock" class="bg-[#090d16] border border-quant-border rounded-xl p-3.5"></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-quant-border text-[11px] font-mono uppercase text-slate-400">
+                <th class="py-2 pr-2">Fecha</th>
+                <th class="py-2 px-2">Local</th>
+                <th class="py-2 px-2 text-center">Marcador</th>
+                <th class="py-2 px-2">Visitante</th>
+                <th class="py-2 px-2 text-center">Remates</th>
+                <th class="py-2 px-2 text-center">A Puerta</th>
+                <th class="py-2 px-2 text-center">Córners</th>
+                <th class="py-2 px-2 text-center">Faltas</th>
+                <th class="py-2 px-2 text-center">Tarjetas</th>
+                <th class="py-2 pl-2 text-center">F. Juego</th>
+              </tr>
+            </thead>
+            <tbody id="h2hTableBody" class="divide-y divide-slate-800/70 text-xs tabular-mono"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl overflow-hidden">
+          <h4 id="last10HomeTitle" class="text-xs font-bold uppercase tracking-wider text-cyan-300 mb-3">Últimos 10 — Local</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-quant-border text-[10px] font-mono uppercase text-slate-400">
+                  <th class="py-2 pr-1">Fecha</th>
+                  <th class="py-2 px-1">Rival</th>
+                  <th class="py-2 px-1 text-center">Res</th>
+                  <th class="py-2 px-1 text-center">Rem</th>
+                  <th class="py-2 px-1 text-center">Puerta</th>
+                  <th class="py-2 px-1 text-center">Córn</th>
+                  <th class="py-2 px-1 text-center">Falt</th>
+                  <th class="py-2 px-1 text-center">Tarj</th>
+                  <th class="py-2 px-1 text-center">FJ</th>
+                  <th class="py-2 pl-1 text-right text-cyan-400">Peso wᵢ</th>
+                </tr>
+              </thead>
+              <tbody id="last10HomeTbody" class="divide-y divide-slate-800/70 text-[11px] tabular-mono"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-quant-card border border-quant-border rounded-2xl p-4 shadow-xl overflow-hidden">
+          <h4 id="last10AwayTitle" class="text-xs font-bold uppercase tracking-wider text-rose-300 mb-3">Últimos 10 — Visitante</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-quant-border text-[10px] font-mono uppercase text-slate-400">
+                  <th class="py-2 pr-1">Fecha</th>
+                  <th class="py-2 px-1">Rival</th>
+                  <th class="py-2 px-1 text-center">Res</th>
+                  <th class="py-2 px-1 text-center">Rem</th>
+                  <th class="py-2 px-1 text-center">Puerta</th>
+                  <th class="py-2 px-1 text-center">Córn</th>
+                  <th class="py-2 px-1 text-center">Falt</th>
+                  <th class="py-2 px-1 text-center">Tarj</th>
+                  <th class="py-2 px-1 text-center">FJ</th>
+                  <th class="py-2 pl-1 text-right text-rose-400">Peso wᵢ</th>
+                </tr>
+              </thead>
+              <tbody id="last10AwayTbody" class="divide-y divide-slate-800/70 text-[11px] tabular-mono"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ======================================================================== -->
+  <!-- MODAL: 🏆 RADAR BOT IA DE LA JORNADA & COMBINADA INTELIGENTE             -->
+  <!-- ======================================================================== -->
+  <div id="radarModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-quant-card border border-violet-500/40 rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-gradient-to-r from-[#17132c] via-[#111827] to-[#0f1d2e] border-b border-quant-border flex items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-violet-500/20 border border-violet-500/40 text-violet-300 font-mono text-[11px] font-bold">
+              RADAR GLOBAL EV+ · BET365 (#8)
+            </span>
+            <h3 class="text-base font-extrabold text-white">
+              🏆 Radar Bot IA de la Jornada & Combinada Inteligente
+            </h3>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Ranking automático de las mejores selecciones reales de Bet365 (#8) con Valor Esperado Positivo (EV+) en todos los partidos escaneados.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnScanInsideRadar" type="button" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold transition">
+            🤖 Escanear Todos Ahora
+          </button>
+          <button id="btnCloseRadarModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Scrollable Content -->
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        <!-- Smart Parlay (Combinada Inteligente 2-3 Selecciones) -->
+        <div id="smartParlayCard" class="bg-gradient-to-br from-emerald-950/40 via-[#090d16] to-violet-950/40 border border-emerald-500/40 rounded-2xl p-4 space-y-3">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- All Scanned Matches Best Picks Ranking -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-200">
+              Top Selecciones Reales Bet365 (#8) por Partido (<span id="radarTotalAnalyzed">0</span> partidos analizados)
+            </h4>
+            <button id="btnCopyRadarSummary" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-cyan-300 font-mono">
+              📋 Copiar Pronósticos
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-quant-border text-[10px] font-mono uppercase text-slate-400">
+                  <th class="py-2 pr-2">#</th>
+                  <th class="py-2 px-2">Partido</th>
+                  <th class="py-2 px-2">Apuesta Recomendada</th>
+                  <th class="py-2 px-2 text-right text-cyan-300">Prob. 500K</th>
+                  <th class="py-2 px-2 text-right text-amber-300">Cuota Bet365</th>
+                  <th class="py-2 px-2 text-right text-emerald-300">Edge / EV+</th>
+                  <th class="py-2 px-2 text-right">Stake (€)</th>
+                  <th class="py-2 pl-2 text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="radarTableBody" class="divide-y divide-slate-800/70 text-xs tabular-mono">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================== -->
+  <!-- MODAL: 🔍 AUDITORÍA DE JSON CRUDO DEL SERVIDOR API-FOOTBALL              -->
+  <!-- ======================================================================== -->
+  <div id="serverAuditModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-quant-card border border-cyan-500/40 rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-[#0c1322] border-b border-quant-border flex items-center justify-between gap-3">
+        <div>
+          <span class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-mono text-[10px] font-bold">
+            AUDITORÍA DE ENDPOINTS API-FOOTBALL V3 + BET365 (#8)
+          </span>
+          <h3 class="text-base font-extrabold text-white mt-1">
+            🔍 Certificado de Trazabilidad & Respuesta Cruda /odds?bookmaker=8
+          </h3>
+        </div>
+        <button id="btnCloseServerAudit" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="serverAuditBody" class="p-5 overflow-y-auto space-y-4 text-xs font-mono text-slate-200">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-quant-border py-4 px-4 sm:px-6 text-center text-[11px] text-slate-500">
+    QuantBet LAB SIMULATOR — 100% Datos Reales API-Football v3 + Bet365 (ID: 8) · 500.000 Simulaciones Montecarlo. Apuesta con responsabilidad.
+  </footer>
+
+  <!-- COMPLETE APPLICATION SCRIPT -->
+  <script>
+    // ============================================================================
+    // 1. GLOBAL CONFIGURATION, LEAGUES METADATA & APPLICATION STATE
+    // ============================================================================
+    const API_BASE_URL = 'https://v3.football.api-sports.io';
+    const DEFAULT_API_KEY = 'fee0fdb06a92e459511d41ba7f72b60a';
+    const SIM_ITERATIONS = 500000;
+    const LINE_BREAK = String.fromCharCode(10);
+    const TODAY_ISO = new Date().toISOString().slice(0, 10);
+
+    const LEAGUES_META = {
+      140: { name: 'LaLiga EA Sports', country: 'España', calendarSeason: false },
+      39: { name: 'Premier League', country: 'Inglaterra', calendarSeason: false },
+      135: { name: 'Serie A', country: 'Italia', calendarSeason: false },
+      78: { name: 'Bundesliga', country: 'Alemania', calendarSeason: false },
+      61: { name: 'Ligue 1', country: 'Francia', calendarSeason: false },
+      2: { name: 'UEFA Champions League', country: 'Europa', calendarSeason: false },
+      3: { name: 'UEFA Europa League', country: 'Europa', calendarSeason: false },
+      848: { name: 'UEFA Conference League', country: 'Europa', calendarSeason: false },
+      88: { name: 'Eredivisie', country: 'Holanda', calendarSeason: false },
+      94: { name: 'Primeira Liga', country: 'Portugal', calendarSeason: false },
+      119: { name: 'Superliga', country: 'Dinamarca', calendarSeason: false },
+      103: { name: 'Eliteserien', country: 'Noruega', calendarSeason: true },
+      113: { name: 'Allsvenskan', country: 'Suecia', calendarSeason: true },
+      203: { name: 'Süper Lig', country: 'Turquía', calendarSeason: false },
+      141: { name: 'LaLiga Hypermotion', country: 'España', calendarSeason: false },
+      40: { name: 'EFL Championship', country: 'Inglaterra', calendarSeason: false }
+    };
+
+    const METRIC_LABELS = {
+      goals: 'Goles',
+      shots: 'Remates Totales',
+      shotsOnTarget: 'Remates a Puerta',
+      corners: 'Córners',
+      fouls: 'Faltas Cometidas',
+      cards: 'Tarjetas Totales',
+      offsides: 'Fueras de Juego'
+    };
+
+    const METRIC_DEFAULT_LINES = {
+      goals: { total: 2.5, home: 1.5, away: 1.5, max: 7.5 },
+      shots: { total: 24.5, home: 13.5, away: 11.5, max: 42.5 },
+      shotsOnTarget: { total: 8.5, home: 4.5, away: 3.5, max: 18.5 },
+      corners: { total: 9.5, home: 5.5, away: 4.5, max: 18.5 },
+      fouls: { total: 23.5, home: 11.5, away: 11.5, max: 38.5 },
+      cards: { total: 4.5, home: 2.5, away: 2.5, max: 10.5 },
+      offsides: { total: 3.5, home: 1.5, away: 1.5, max: 9.5 }
+    };
+
+    function getSavedApiKey() {
+      try {
+        const stored = localStorage.getItem('quantbet_api_key');
+        if (stored && stored === 'Fee0fdb06a92e459511d41ba7f72b60a') {
+          localStorage.setItem('quantbet_api_key', DEFAULT_API_KEY);
+          return DEFAULT_API_KEY;
+        }
+        return stored || DEFAULT_API_KEY;
+      } catch (e) {
+        return DEFAULT_API_KEY;
+      }
+    }
+
+    const appState = {
+      apiKey: getSavedApiKey(),
+      ratePlan: 'ultra',
+      apiConnectionState: 'checking',
+      apiAccountInfo: null,
+      apiLastError: null,
+      lastVerifiedAt: null,
+      leagueId: 140,
+      season: 2026,
+      selectedDate: TODAY_ISO,
+      queryMode: 'date', // 'date' | 'weekend' | 'next10'
+      weekendSubDate: 'ALL',
+      fixtures: [],
+      activeFixtureId: null,
+      lambda: 0.12,
+      injuryWeightingOn: true,
+      disabledInjuries: {},
+      rawBundle: null,
+      simResult: null,
+      aiReport: null,
+      customOdds: {},
+      radarReports: {},
+      activeTab: 'aibot',
+      playerTeamFilter: 'ALL',
+      playerSortBy: 'shotsPer90',
+      ouMetric: 'corners',
+      ouScope: 'total',
+      ouLine: 9.5,
+      bankroll: 1000,
+      riskProfile: 'balanced',
+      apiStats: {
+        requests: 0,
+        cacheHits: 0,
+        quotaText: '75.000 / día'
+      },
+      cache: new Map(),
+      lastRequestTs: 0
+    };
+
+    // ============================================================================
+    // 2. UI UTILITIES, TOASTS, LOGGING & PERSISTENT CONNECTION STATUS
+    // ============================================================================
+    function showToast(message, type) {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const colors = {
+        info: 'bg-slate-900 border-cyan-500/50 text-cyan-200',
+        success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+        warn: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
+        error: 'bg-rose-950/95 border-rose-500/60 text-rose-200'
+      };
+      const cls = colors[type] || colors.info;
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto border rounded-xl px-3.5 py-2.5 text-xs shadow-2xl backdrop-blur-md transition-opacity duration-300 ' + cls;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(function () {
+        el.style.opacity = '0';
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 320);
+      }, 4200);
+    }
+
+    function appendApiLog(text, level) {
+      const box = document.getElementById('apiLogOutput');
+      if (!box) return;
+      const now = new Date().toLocaleTimeString('es-ES', { hour12: false });
+      const colorMap = {
+        info: 'text-slate-300',
+        success: 'text-emerald-400',
+        warn: 'text-amber-300',
+        error: 'text-rose-400',
+        cache: 'text-cyan-300'
+      };
+      const line = document.createElement('div');
+      line.className = colorMap[level] || colorMap.info;
+      line.textContent = '[' + now + '] ' + text;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function setProgress(visible, percent, label) {
+      const wrap = document.getElementById('apiProgressWrapper');
+      const bar = document.getElementById('apiProgressBar');
+      const pct = document.getElementById('apiProgressPercent');
+      const lbl = document.getElementById('apiProgressLabel');
+      if (!wrap) return;
+      if (!visible) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      const clamped = Math.max(0, Math.min(100, Math.round(percent || 0)));
+      if (bar) bar.style.width = clamped + '%';
+      if (pct) pct.textContent = clamped + '%';
+      if (lbl && label) lbl.textContent = label;
+    }
+
+    function updateTelemetryUI() {
+      const reqEl = document.getElementById('apiReqCount');
+      const hitEl = document.getElementById('cacheHitCount');
+      const quoEl = document.getElementById('apiQuotaRemaining');
+      const entEl = document.getElementById('cacheEntryCount');
+      if (reqEl) reqEl.textContent = String(appState.apiStats.requests);
+      if (hitEl) hitEl.textContent = String(appState.apiStats.cacheHits);
+      if (quoEl) quoEl.textContent = appState.apiStats.quotaText;
+      if (entEl) entEl.textContent = String(appState.cache.size);
+      updateConnectionStatusBanner();
+    }
+
+    function updateConnectionStatusBanner() {
+      const pill = document.getElementById('connStatusPill');
+      const dot = document.getElementById('connStatusDot');
+      const txt = document.getElementById('connStatusText');
+      const accSum = document.getElementById('connAccountSummary');
+      const provPill = document.getElementById('dataProvenancePill');
+      const provTxt = document.getElementById('dataProvenanceText');
+      const handshakeLbl = document.getElementById('lastServerHandshakeLabel');
+
+      if (!pill || !txt) return;
+
+      if (appState.apiConnectionState === 'connected') {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-bold';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        txt.textContent = '🟢 API CORRECTA · CONEXIÓN ESTABLECIDA';
+
+        if (appState.apiAccountInfo && accSum) {
+          const info = appState.apiAccountInfo;
+          accSum.textContent = 'Plan ' + info.plan + ' (' + info.remaining.toLocaleString('es-ES') + '/' + info.limitDay.toLocaleString('es-ES') + ' req/día) · Titular: ' + info.owner + ' · HTTP 200 OK';
+        }
+        if (handshakeLbl && appState.lastVerifiedAt) {
+          handshakeLbl.className = 'text-[11px] font-mono text-emerald-400 font-semibold';
+          handshakeLbl.textContent = '✓ Servidor v3.football.api-sports.io verificado a las ' + appState.lastVerifiedAt;
+        }
+      } else if (appState.apiConnectionState === 'error') {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/50 text-rose-300 font-bold';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        txt.textContent = '🔴 API INVÁLIDA O SIN CONEXIÓN AL SERVIDOR';
+
+        if (accSum) {
+          accSum.textContent = appState.apiLastError ? ('Error servidor: ' + appState.apiLastError) : 'Verifica tu clave x-apisports-key';
+        }
+        if (handshakeLbl) {
+          handshakeLbl.className = 'text-[11px] font-mono text-rose-400 font-semibold';
+          handshakeLbl.textContent = '✗ Fallo de conexión con el servidor API-Football';
+        }
+      } else {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+        txt.textContent = '⏳ VERIFICANDO CLAVE API CON SERVIDOR...';
+      }
+
+      if (provPill && provTxt) {
+        const bundle = appState.rawBundle;
+        if (bundle && bundle.serverAudit) {
+          const au = bundle.serverAudit;
+          provPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-bold';
+          provTxt.textContent = '🛡️ 100% DATOS REALES DEL SERVIDOR · Fixture #' + au.fixtureId + ' · Bet365 (#8): ' + au.oddsMarketsCount + ' mercados';
+        } else {
+          provPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-semibold';
+          provTxt.textContent = '📡 MODO 100% SERVIDOR · Selecciona un partido para descargar sus datos reales';
+        }
+      }
+    }
+
+    function loadCacheFromStorage() {
+      try {
+        const raw = localStorage.getItem('quantbet_raw_cache_v3');
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        Object.keys(parsed).forEach(function (k) {
+          appState.cache.set(k, parsed[k]);
+        });
+      } catch (e) {
+        /* Ignore storage read issue */
+      }
+    }
+
+    function persistCacheToStorage() {
+      try {
+        const obj = {};
+        let count = 0;
+        appState.cache.forEach(function (val, key) {
+          if (count < 160) {
+            obj[key] = val;
+            count++;
+          }
+        });
+        localStorage.setItem('quantbet_raw_cache_v3', JSON.stringify(obj));
+      } catch (e) {
+        /* Ignore storage quota issue */
+      }
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || 'Copiado al portapapeles.', 'success');
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ============================================================================
+    // 3. API-FOOTBALL V3 CLIENT (WITH RATE PACING, /STATUS & RAW CACHE)
+    // ============================================================================
+    function sleep(ms) {
+      return new Promise(function (resolve) {
+        setTimeout(resolve, ms);
+      });
+    }
+
+    async function apiFootballGet(endpointPath, bypassCache) {
+      const cacheKey = endpointPath;
+      if (!bypassCache && appState.cache.has(cacheKey)) {
+        appState.apiStats.cacheHits += 1;
+        updateTelemetryUI();
+        appendApiLog('CACHE HIT -> ' + endpointPath, 'cache');
+        return appState.cache.get(cacheKey);
+      }
+
+      const minDelay = appState.ratePlan === 'free' ? 6200 : 145;
+      const elapsed = Date.now() - appState.lastRequestTs;
+      if (elapsed < minDelay) {
+        await sleep(minDelay - elapsed);
+      }
+
+      appState.lastRequestTs = Date.now();
+      appState.apiStats.requests += 1;
+      updateTelemetryUI();
+      appendApiLog('GET ' + API_BASE_URL + endpointPath, 'info');
+
+      const response = await fetch(API_BASE_URL + endpointPath, {
+        method: 'GET',
+        headers: {
+          'x-apisports-key': appState.apiKey.trim()
+        }
+      });
+
+      const remHeader = response.headers.get('x-ratelimit-requests-remaining');
+      if (remHeader !== null && remHeader !== '') {
+        appState.apiStats.quotaText = Number(remHeader).toLocaleString('es-ES') + ' / día';
+        updateTelemetryUI();
+      }
+
+      if (!response.ok) {
+        const errText = 'HTTP ' + response.status + ' en ' + endpointPath;
+        appendApiLog(errText, 'error');
+        throw new Error(errText);
+      }
+
+      const json = await response.json();
+      if (json.errors && !Array.isArray(json.errors) && Object.keys(json.errors).length > 0) {
+        const msg = Object.values(json.errors).join(' | ');
+        appendApiLog('API Error: ' + msg, 'error');
+        throw new Error(msg);
+      }
+      if (Array.isArray(json.errors) && json.errors.length > 0) {
+        const msgArr = json.errors.join(' | ');
+        appendApiLog('API Error: ' + msgArr, 'error');
+        throw new Error(msgArr);
+      }
+
+      if (!bypassCache) {
+        appState.cache.set(cacheKey, json);
+        persistCacheToStorage();
+      }
+      updateTelemetryUI();
+      return json;
+    }
+
+    async function verifyApiQuotaStatus(silent) {
+      if (!appState.apiKey || appState.apiKey.trim().length < 10) {
+        appState.apiConnectionState = 'error';
+        appState.apiLastError = 'Clave API vacía o demasiado corta.';
+        updateConnectionStatusBanner();
+        if (!silent) showToast('Introduce una clave API válida antes de verificar cuota.', 'warn');
+        return false;
+      }
+
+      appState.apiConnectionState = 'checking';
+      updateConnectionStatusBanner();
+
+      try {
+        if (!silent) setProgress(true, 45, 'Consultando estado de suscripción en /status...');
+        const res = await apiFootballGet('/status', true);
+        const info = res.response || {};
+        const reqInfo = info.requests || {};
+        const subInfo = info.subscription || {};
+        const accInfo = info.account || {};
+
+        if (!subInfo || !subInfo.plan) {
+          throw new Error('El servidor no devolvió una suscripción activa para esta clave API.');
+        }
+
+        const current = reqInfo.current !== undefined ? reqInfo.current : 0;
+        const limitDay = reqInfo.limit_day !== undefined ? reqInfo.limit_day : 75000;
+        const plan = subInfo.plan;
+        const owner = ((accInfo.firstname || '') + ' ' + (accInfo.lastname || '')).trim() || (accInfo.email || 'Cuenta Verificada');
+        const remaining = Math.max(0, limitDay - current);
+
+        appState.apiConnectionState = 'connected';
+        appState.apiLastError = null;
+        appState.lastVerifiedAt = new Date().toLocaleTimeString('es-ES', { hour12: false });
+        appState.apiAccountInfo = {
+          plan: plan,
+          owner: owner,
+          current: current,
+          limitDay: limitDay,
+          remaining: remaining,
+          active: subInfo.active !== false
+        };
+
+        appState.apiStats.quotaText = remaining.toLocaleString('es-ES') + ' / ' + limitDay.toLocaleString('es-ES');
+        updateTelemetryUI();
+        if (!silent) setProgress(false);
+
+        appendApiLog('/status OK -> Conexión establecida | Plan ' + plan + ' | Titular: ' + owner + ' | Restantes: ' + remaining, 'success');
+        if (!silent) {
+          showToast('Conexión verificada (' + plan + '): ' + remaining.toLocaleString('es-ES') + ' peticiones restantes hoy.', 'success');
+        }
+        return true;
+      } catch (err) {
+        appState.apiConnectionState = 'error';
+        appState.apiLastError = err.message;
+        updateConnectionStatusBanner();
+        if (!silent) {
+          setProgress(false);
+          showToast('Error de autenticación API: ' + err.message, 'error');
+        }
+        return false;
+      }
+    }
+
+    // ============================================================================
+    // 4. DATE & TEAM CODE HELPERS (NO DEMO DATA GENERATORS)
+    // ============================================================================
+    function shiftDateStr(dateStr, deltaDays) {
+      const parts = dateStr.split('-').map(Number);
+      const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      dt.setUTCDate(dt.getUTCDate() + deltaDays);
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function getWeekendDatesAround(dateStr) {
+      const parts = dateStr.split('-').map(Number);
+      const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      const day = dt.getUTCDay();
+      const diffToFriday = day === 0 ? -2 : (day === 6 ? -1 : (5 - day));
+      const friday = new Date(dt);
+      friday.setUTCDate(dt.getUTCDate() + diffToFriday);
+      const result = [];
+      for (let i = 0; i < 4; i++) {
+        const d = new Date(friday);
+        d.setUTCDate(friday.getUTCDate() + i);
+        result.push(d.toISOString().slice(0, 10));
+      }
+      return result;
+    }
+
+    function formatShortSpanishDate(dateStr) {
+      const parts = dateStr.split('-').map(Number);
+      const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+      const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      return days[dt.getUTCDay()] + ' ' + parts[2] + ' ' + months[parts[1] - 1];
+    }
+
+    function teamShortCode(name) {
+      const clean = name.replace(/FC|CF|SK|BK|IF|FK|AS|AC|SS|SSC|UD|CD|RC/gi, '').trim();
+      const words = clean.split(/\s+/);
+      if (words.length >= 2) {
+        return (words[0][0] + words[1].slice(0, 2)).toUpperCase();
+      }
+      return clean.slice(0, 3).toUpperCase();
+    }
+
+    // ============================================================================
+    // 5. LIVE API-FOOTBALL DATA INGESTION (FIXTURES, STATS, PLAYERS, H2H, ODDS #8)
+    // ============================================================================
+    async function loadLiveFixturesFromApi() {
+      if (!appState.apiKey) {
+        showToast('Introduce tu clave API-Football v3 primero.', 'warn');
+        return;
+      }
+
+      if (appState.apiConnectionState !== 'connected') {
+        const ok = await verifyApiQuotaStatus(true);
+        if (!ok) {
+          showToast('No se pudo establecer conexión válida con API-Football. Revisa tu clave API.', 'error');
+          return;
+        }
+      }
+
+      try {
+        const candidateSeasons = [Number(appState.season)];
+        if (Number(appState.season) === 2026) {
+          candidateSeasons.push(2025);
+        }
+
+        let collected = [];
+        for (let sIdx = 0; sIdx < candidateSeasons.length; sIdx++) {
+          const yr = candidateSeasons[sIdx];
+          collected = [];
+
+          if (appState.queryMode === 'next10') {
+            setProgress(true, 45, 'Consultando /fixtures?league=' + appState.leagueId + '&season=' + yr + '&next=10...');
+            const res = await apiFootballGet('/fixtures?league=' + appState.leagueId + '&season=' + yr + '&next=10');
+            if (Array.isArray(res.response) && res.response.length > 0) {
+              collected = res.response;
+            }
+          } else {
+            const datesToQuery = appState.queryMode === 'weekend'
+              ? getWeekendDatesAround(appState.selectedDate)
+              : [appState.selectedDate];
+
+            for (let dIdx = 0; dIdx < datesToQuery.length; dIdx++) {
+              const dt = datesToQuery[dIdx];
+              const pct = 15 + ((dIdx + 1) / datesToQuery.length) * 65;
+              setProgress(true, pct, 'Consultando /fixtures?league=' + appState.leagueId + '&season=' + yr + '&date=' + dt + '...');
+              const res = await apiFootballGet('/fixtures?league=' + appState.leagueId + '&season=' + yr + '&date=' + dt);
+              if (Array.isArray(res.response) && res.response.length > 0) {
+                collected = collected.concat(res.response);
+              }
+            }
+          }
+
+          if (collected.length > 0) {
+            appState.season = yr;
+            const seasonEl = document.getElementById('seasonSelect');
+            if (seasonEl) seasonEl.value = String(yr);
+            break;
+          }
+        }
+
+        if (collected.length === 0) {
+          setProgress(false);
+          appState.fixtures = [];
+          appState.activeFixtureId = null;
+          appState.rawBundle = null;
+          appState.simResult = null;
+          appState.aiReport = null;
+          updateTelemetryUI();
+          renderWeekendSubPills();
+          renderFixturesStrip();
+          showToast('Servidor API-Football respondió HTTP 200 OK: 0 partidos programados para esta fecha. Prueba "+1 Día", "Fin de Semana" o "Próximos 10".', 'warn');
+          return;
+        }
+
+        const mapped = collected.map(function (item) {
+          const dtIso = item.fixture.date || (appState.selectedDate + 'T18:00:00Z');
+          const dPart = dtIso.slice(0, 10);
+          const tPart = dtIso.slice(11, 16) || '18:00';
+          return {
+            id: item.fixture.id,
+            date: dPart,
+            time: tPart,
+            round: (item.league && item.league.round) ? item.league.round : 'Jornada',
+            venue: (item.fixture.venue && item.fixture.venue.name) ? item.fixture.venue.name : 'Estadio Oficial',
+            leagueName: item.league ? item.league.name : 'Competición',
+            statusShort: (item.fixture.status && item.fixture.status.short) ? item.fixture.status.short : 'NS',
+            homeTeam: {
+              id: item.teams.home.id,
+              name: item.teams.home.name,
+              code: teamShortCode(item.teams.home.name)
+            },
+            awayTeam: {
+              id: item.teams.away.id,
+              name: item.teams.away.name,
+              code: teamShortCode(item.teams.away.name)
+            }
+          };
+        });
+
+        appState.fixtures = mapped;
+        updateTelemetryUI();
+        renderWeekendSubPills();
+        renderFixturesStrip();
+        setProgress(false);
+        showToast('Descargados ' + mapped.length + ' partidos reales desde API-Football v3.', 'success');
+
+        if (mapped.length > 0) {
+          await selectAndAnalyzeFixture(mapped[0].id);
+        }
+      } catch (err) {
+        setProgress(false);
+        showToast('Error conectando con API-Football: ' + err.message, 'error');
+      }
+    }
+
+    // Strict statistic reader: returns null if the metric does NOT exist in API-Football, never invents numbers
+    function extractStatValueOrNull(statsArr, typeNames) {
+      if (!Array.isArray(statsArr) || statsArr.length === 0) return null;
+      for (let i = 0; i < statsArr.length; i++) {
+        const entry = statsArr[i];
+        if (typeNames.indexOf(entry.type) !== -1) {
+          const val = entry.value;
+          if (val === null || val === undefined) return 0;
+          if (typeof val === 'number') return val;
+          const parsed = parseFloat(String(val).replace('%', ''));
+          return isNaN(parsed) ? null : parsed;
+        }
+      }
+      return null;
+    }
+
+    // ============================================================================
+    // 6. REAL BET365 (BOOKMAKER ID: 8) /ODDS PARSER & PROBABILITY EVALUATOR
+    // ============================================================================
+    function buildBet365EvaluatedMarket(betObj, valObj, fixture, sim) {
+      const betId = Number(betObj.id || 0);
+      const betName = String(betObj.name || '').trim();
+      const lowerName = betName.toLowerCase();
+      const valStr = String(valObj.value || '').trim();
+      const oddNum = parseFloat(valObj.odd);
+
+      if (isNaN(oddNum) || oddNum < 1.02 || oddNum > 50.0) return null;
+
+      // Exclude sub-period or multi-combo markets that our 90' full-time simulation doesn't model
+      if (/(1st half|2nd half|first half|second half|10 min|15 min|30 min|extra time|penalt|&|combo|race to|highest|both halves)/i.test(lowerName)) {
+        return null;
+      }
+
+      const N = sim.iterations;
+      const arr = sim.arrays;
+      const hName = fixture.homeTeam.name;
+      const aName = fixture.awayTeam.name;
+
+      function empiricalProb(predicate) {
+        let hits = 0;
+        for (let i = 0; i < N; i++) {
+          if (predicate(i)) hits++;
+        }
+        return hits / N;
+      }
+
+      let marketKey = 'b365_' + betId + '_' + valStr.toLowerCase().replace(/[^a-z0-9.]+/g, '_');
+      let selectionLabel = valStr;
+      let prob = null;
+
+      // 1. Match Winner (1X2) - Bet ID 1
+      if (betId === 1 || lowerName === 'match winner' || lowerName === '1x2') {
+        if (valStr === 'Home' || valStr === '1') {
+          selectionLabel = '1 · Victoria ' + hName;
+          prob = sim.outcomes.homeWin;
+        } else if (valStr === 'Draw' || valStr === 'X') {
+          selectionLabel = 'X · Empate';
+          prob = sim.outcomes.draw;
+        } else if (valStr === 'Away' || valStr === '2') {
+          selectionLabel = '2 · Victoria ' + aName;
+          prob = sim.outcomes.awayWin;
+        }
+      }
+      // 2. Double Chance - Bet ID 12
+      else if (betId === 12 || lowerName === 'double chance') {
+        if (valStr === 'Home/Draw' || valStr === '1X') {
+          selectionLabel = '1X · ' + hName + ' o Empate';
+          prob = sim.outcomes.homeWin + sim.outcomes.draw;
+        } else if (valStr === 'Draw/Away' || valStr === 'X2') {
+          selectionLabel = 'X2 · Empate o ' + aName;
+          prob = sim.outcomes.draw + sim.outcomes.awayWin;
+        } else if (valStr === 'Home/Away' || valStr === '12') {
+          selectionLabel = '12 · ' + hName + ' o ' + aName;
+          prob = sim.outcomes.homeWin + sim.outcomes.awayWin;
+        }
+      }
+      // 3. Draw No Bet - Bet ID 13
+      else if (betId === 13 || lowerName === 'draw no bet') {
+        const nonDraw = Math.max(0.05, 1 - sim.outcomes.draw);
+        if (valStr === 'Home' || valStr === '1') {
+          selectionLabel = 'DNB · ' + hName + ' (Sin Empate)';
+          prob = sim.outcomes.homeWin / nonDraw;
+        } else if (valStr === 'Away' || valStr === '2') {
+          selectionLabel = 'DNB · ' + aName + ' (Sin Empate)';
+          prob = sim.outcomes.awayWin / nonDraw;
+        }
+      }
+      // 4. Both Teams Score - Bet ID 8
+      else if (betId === 8 || lowerName === 'both teams score' || lowerName === 'both teams to score') {
+        if (valStr === 'Yes') {
+          selectionLabel = 'Ambos Equipos Marcan — Sí';
+          prob = sim.outcomes.bttsYes;
+        } else if (valStr === 'No') {
+          selectionLabel = 'Ambos Equipos Marcan — No';
+          prob = 1 - sim.outcomes.bttsYes;
+        }
+      }
+      // 5. Generic Over/Under parser across Goals, Home/Away Goals, Corners, Cards, Shots, Shots on Target, Fouls, Offsides
+      else {
+        const ouMatch = valStr.match(/^(Over|Under)\s+(\d+(?:\.\d+)?)$/i);
+        if (ouMatch) {
+          const isOver = ouMatch[1].toLowerCase() === 'over';
+          const line = parseFloat(ouMatch[2]);
+          const dirEs = isOver ? 'Más de ' : 'Menos de ';
+
+          // Total Match Goals (Bet ID 5 or exact "Goals Over/Under")
+          if (!/(home|away|team)/i.test(lowerName) && (betId === 5 || lowerName === 'goals over/under' || lowerName === 'over/under')) {
+            selectionLabel = dirEs + line + ' Goles Totales';
+            prob = empiricalProb(function (i) {
+              return isOver ? arr.goals.total[i] > line : arr.goals.total[i] < line;
+            });
+          }
+          // Home Team Goals Over/Under
+          else if (lowerName === 'home team goals' || lowerName === 'total - home' || lowerName === 'home goals over/under') {
+            selectionLabel = hName + ': ' + dirEs + line + ' Goles';
+            prob = empiricalProb(function (i) {
+              return isOver ? arr.goals.home[i] > line : arr.goals.home[i] < line;
+            });
+          }
+          // Away Team Goals Over/Under
+          else if (lowerName === 'away team goals' || lowerName === 'total - away' || lowerName === 'away goals over/under') {
+            selectionLabel = aName + ': ' + dirEs + line + ' Goles';
+            prob = empiricalProb(function (i) {
+              return isOver ? arr.goals.away[i] > line : arr.goals.away[i] < line;
+            });
+          }
+          // Total Corners Over/Under (Bet ID 45)
+          else if (!/(home|away|team)/i.test(lowerName) && (betId === 45 || lowerName === 'corners over under' || lowerName === 'corners over/under' || lowerName === 'total corners')) {
+            selectionLabel = dirEs + line + ' Córners Totales';
+            prob = empiricalProb(function (i) {
+              return isOver ? arr.corners.total[i] > line : arr.corners.total[i] < line;
+            });
+          }
+          // Home Team Corners
+          else if (lowerName === 'home corners over/under' || lowerName === 'home corners over under' || lowerName === 'total corners - home') {
+            selectionLabel = hName + ': ' + dirEs + line + ' Córners';
+            prob = empiricalProb(function (i) {
+              return isOver ? arr.corners.home[i] > line : arr.corners.home[i] < line;
+            });
+          }
+          // Away Team Corners
+          else if (lowerName === 'away corners over/under' || lowerName === 'away corners over under' || lowerName === 'total corners - away') {
+            selectionLabel = aName + ': ' + dirEs + line + ' Córners';
+            prob = empiricalProb(function (i) {
+              return isOver ? arr.corners.away[i] > line : arr.corners.away[i] < line;
+            });
+          }
+          // Total Cards Over/Under (Bet ID 80)
+          else if (!/(home|away|team)/i.test(lowerName) && (betId === 80 || lowerName === 'cards over/under' || lowerName === 'cards over under' || lowerName === 'total cards')) {
+            selectionLabel = dirEs + line + ' Tarjetas Totales';
+            prob = empiricalProb(function (i) {
+              return isOver ? arr.cards.total[i] > line : arr.cards.total[i] < line;
+            });
+          }
+          // Total Shots Over/Under
+          else if (!/(home|away|team)/i.test(lowerName) && (lowerName === 'total shots over/under' || lowerName === 'shots over/under')) {
+            selectionLabel = dirEs + line + ' Remates Totales';
+            prob = empiricalProb(function (i) {
+              return isOver ? arr.shots.total[i] > line : arr.shots.total[i] < line;
+            });
+          }
+          // Total Shots on Target Over/Under
+          else if (!/(home|away|team)/i.test(lowerName) && (lowerName === 'shots on goal over/under' || lowerName === 'shots on target over/under')) {
+            selectionLabel = dirEs + line + ' Remates a Puerta';
+            prob = empiricalProb(function (i) {
+              return isOver ? arr.shotsOnTarget.total[i] > line : arr.shotsOnTarget.total[i] < line;
+            });
+          }
+          // Total Fouls Over/Under
+          else if (!/(home|away|team)/i.test(lowerName) && (lowerName === 'fouls over/under' || lowerName === 'total fouls over/under')) {
+            selectionLabel = dirEs + line + ' Faltas Totales';
+            prob = empiricalProb(function (i) {
+              return isOver ? arr.fouls.total[i] > line : arr.fouls.total[i] < line;
+            });
+          }
+          // Total Offsides Over/Under
+          else if (!/(home|away|team)/i.test(lowerName) && (lowerName === 'offsides over/under' || lowerName === 'total offsides over/under')) {
+            selectionLabel = dirEs + line + ' Fueras de Juego';
+            prob = empiricalProb(function (i) {
+              return isOver ? arr.offsides.total[i] > line : arr.offsides.total[i] < line;
+            });
+          }
+        }
+      }
+
+      if (prob === null || isNaN(prob)) return null;
+
+      return {
+        key: marketKey,
+        betId: betId,
+        category: betName,
+        label: selectionLabel,
+        prob: Math.min(0.98, Math.max(0.02, prob)),
+        bookOdds: Math.round(oddNum * 100) / 100,
+        oddsSource: 'API · Bet365 (#8)'
+      };
+    }
+
+    async function fetchLiveRawBundle(fixture) {
+      const homeId = fixture.homeTeam.id;
+      const awayId = fixture.awayTeam.id;
+
+      const results = await Promise.all([
+        apiFootballGet('/fixtures?team=' + homeId + '&last=10&status=FT'),
+        apiFootballGet('/fixtures?team=' + awayId + '&last=10&status=FT'),
+        apiFootballGet('/fixtures/headtohead?h2h=' + homeId + '-' + awayId + '&last=5&status=FT'),
+        apiFootballGet('/injuries?fixture=' + fixture.id),
+        apiFootballGet('/odds?fixture=' + fixture.id + '&bookmaker=8')
+      ]);
+
+      const homeLastRes = results[0];
+      const awayLastRes = results[1];
+      const h2hRes = results[2];
+      const injRes = results[3];
+      const oddsRes = results[4];
+
+      // Extract raw Bet365 (Bookmaker ID: 8) bets directly from API-Football /odds response
+      const oddsList = Array.isArray(oddsRes.response) ? oddsRes.response : [];
+      let bet365RawBets = [];
+      let bet365LastUpdate = null;
+
+      if (oddsList.length > 0 && Array.isArray(oddsList[0].bookmakers)) {
+        bet365LastUpdate = oddsList[0].update || null;
+        const bm8 = oddsList[0].bookmakers.find(function (b) {
+          return Number(b.id) === 8;
+        });
+        if (bm8 && Array.isArray(bm8.bets)) {
+          bet365RawBets = bm8.bets;
+        }
+      }
+
+      if (bet365RawBets.length > 0) {
+        appendApiLog('/odds?fixture=' + fixture.id + '&bookmaker=8 OK -> ' + bet365RawBets.length + ' categorías reales de Bet365 (ID: 8) recibidas.', 'success');
+      } else {
+        appendApiLog('/odds?fixture=' + fixture.id + '&bookmaker=8 -> El servidor devolvió 0 mercados de Bet365 (ID: 8) para este fixture.', 'warn');
+      }
+
+      // Fetch /fixtures/statistics for every historical fixture
+      const homeRawList = Array.isArray(homeLastRes.response) ? homeLastRes.response.slice(0, 10) : [];
+      const awayRawList = Array.isArray(awayLastRes.response) ? awayLastRes.response.slice(0, 10) : [];
+      const h2hRawList = Array.isArray(h2hRes.response) ? h2hRes.response.slice(0, 5) : [];
+
+      if (homeRawList.length === 0 && awayRawList.length === 0) {
+        throw new Error('API-Football no devolvió partidos finalizados (/fixtures?last=10) para estos equipos.');
+      }
+
+      const uniqueFixtureIds = new Set();
+      homeRawList.forEach(function (f) { uniqueFixtureIds.add(f.fixture.id); });
+      awayRawList.forEach(function (f) { uniqueFixtureIds.add(f.fixture.id); });
+      h2hRawList.forEach(function (f) { uniqueFixtureIds.add(f.fixture.id); });
+
+      const statsByFixture = new Map();
+      const idArray = Array.from(uniqueFixtureIds);
+      for (let i = 0; i < idArray.length; i++) {
+        const fid = idArray[i];
+        try {
+          const stRes = await apiFootballGet('/fixtures/statistics?fixture=' + fid);
+          statsByFixture.set(fid, Array.isArray(stRes.response) ? stRes.response : []);
+        } catch (e) {
+          statsByFixture.set(fid, []);
+        }
+      }
+
+      function mapTeamHistory(rawList, targetTeamId) {
+        return rawList.map(function (item) {
+          const fid = item.fixture.id;
+          const isHome = item.teams.home.id === targetTeamId;
+          const oppName = isHome ? item.teams.away.name : item.teams.home.name;
+          const gf = isHome ? (item.goals.home || 0) : (item.goals.away || 0);
+          const ga = isHome ? (item.goals.away || 0) : (item.goals.home || 0);
+          const stPair = statsByFixture.get(fid) || [];
+          const myBlock = stPair.find(function (s) { return s.team && s.team.id === targetTeamId; });
+          const oppBlock = stPair.find(function (s) { return s.team && s.team.id !== targetTeamId; });
+          const myS = myBlock ? myBlock.statistics : [];
+          const opS = oppBlock ? oppBlock.statistics : [];
+
+          const yMy = extractStatValueOrNull(myS, ['Yellow Cards']);
+          const rMy = extractStatValueOrNull(myS, ['Red Cards']);
+          const yOp = extractStatValueOrNull(opS, ['Yellow Cards']);
+          const rOp = extractStatValueOrNull(opS, ['Red Cards']);
+
+          return {
+            fixtureId: fid,
+            date: (item.fixture.date || '').slice(0, 10),
+            opponent: oppName,
+            isHome: isHome,
+            goalsFor: gf,
+            goalsAgainst: ga,
+            shotsFor: extractStatValueOrNull(myS, ['Total Shots']),
+            shotsAgainst: extractStatValueOrNull(opS, ['Total Shots']),
+            sotFor: extractStatValueOrNull(myS, ['Shots on Goal']),
+            sotAgainst: extractStatValueOrNull(opS, ['Shots on Goal']),
+            cornersFor: extractStatValueOrNull(myS, ['Corner Kicks']),
+            cornersAgainst: extractStatValueOrNull(opS, ['Corner Kicks']),
+            foulsFor: extractStatValueOrNull(myS, ['Fouls']),
+            foulsAgainst: extractStatValueOrNull(opS, ['Fouls']),
+            cardsFor: yMy !== null ? (yMy + (rMy || 0)) : null,
+            cardsAgainst: yOp !== null ? (yOp + (rOp || 0)) : null,
+            offsidesFor: extractStatValueOrNull(myS, ['Offsides']),
+            offsidesAgainst: extractStatValueOrNull(opS, ['Offsides'])
+          };
+        });
+      }
+
+      const homeLast10 = mapTeamHistory(homeRawList, homeId);
+      const awayLast10 = mapTeamHistory(awayRawList, awayId);
+
+      const h2hLast5 = h2hRawList.map(function (item) {
+        const fid = item.fixture.id;
+        const stPair = statsByFixture.get(fid) || [];
+        const s0 = stPair[0] ? stPair[0].statistics : [];
+        const s1 = stPair[1] ? stPair[1].statistics : [];
+
+        function sumTwoStats(keys) {
+          const v0 = extractStatValueOrNull(s0, keys);
+          const v1 = extractStatValueOrNull(s1, keys);
+          if (v0 === null && v1 === null) return null;
+          return (v0 || 0) + (v1 || 0);
+        }
+
+        const yc = sumTwoStats(['Yellow Cards']);
+        const rc = sumTwoStats(['Red Cards']);
+
+        return {
+          fixtureId: fid,
+          date: (item.fixture.date || '').slice(0, 10),
+          homeName: item.teams.home.name,
+          awayName: item.teams.away.name,
+          homeGoals: item.goals.home || 0,
+          awayGoals: item.goals.away || 0,
+          shots: sumTwoStats(['Total Shots']),
+          shotsOnTarget: sumTwoStats(['Shots on Goal']),
+          corners: sumTwoStats(['Corner Kicks']),
+          fouls: sumTwoStats(['Fouls']),
+          cards: yc !== null ? (yc + (rc || 0)) : null,
+          offsides: sumTwoStats(['Offsides'])
+        };
+      });
+
+      // Parse Real Injuries from /injuries
+      const homeInjuries = [];
+      const awayInjuries = [];
+      const injList = Array.isArray(injRes.response) ? injRes.response : [];
+      injList.forEach(function (entry, idx) {
+        const isHome = entry.team && entry.team.id === homeId;
+        const reason = (entry.player && entry.player.reason) ? entry.player.reason : 'Baja oficial';
+        const type = (entry.player && entry.player.type) ? entry.player.type : 'Missing Fixture';
+        const isDoubt = type.toLowerCase().indexOf('questionable') !== -1;
+        const obj = {
+          id: 'live_inj_' + idx,
+          side: isHome ? 'HOME' : 'AWAY',
+          teamName: isHome ? fixture.homeTeam.name : fixture.awayTeam.name,
+          player: (entry.player && entry.player.name) ? entry.player.name : 'Jugador',
+          reason: reason,
+          type: type,
+          attackPenalty: isDoubt ? 0.025 : 0.055,
+          defensePenalty: isDoubt ? 0.020 : 0.045
+        };
+        if (isHome) homeInjuries.push(obj);
+        else awayInjuries.push(obj);
+      });
+
+      // Parse Real Players from /fixtures/players (up to 6 most recent matches per team)
+      const playerMap = new Map();
+      const playerSamples = [];
+      homeRawList.slice(0, 6).forEach(function (f) {
+        playerSamples.push({ id: f.fixture.id, side: 'HOME', teamId: homeId, teamName: fixture.homeTeam.name });
+      });
+      awayRawList.slice(0, 6).forEach(function (f) {
+        playerSamples.push({ id: f.fixture.id, side: 'AWAY', teamId: awayId, teamName: fixture.awayTeam.name });
+      });
+
+      for (let idx = 0; idx < playerSamples.length; idx++) {
+        const ps = playerSamples[idx];
+        try {
+          const pRes = await apiFootballGet('/fixtures/players?fixture=' + ps.id);
+          const pResp = Array.isArray(pRes.response) ? pRes.response : [];
+          const tBlock = pResp.find(function (t) { return t.team && t.team.id === ps.teamId; });
+          if (tBlock && Array.isArray(tBlock.players)) {
+            tBlock.players.forEach(function (pe) {
+              const st = Array.isArray(pe.statistics) ? pe.statistics[0] : null;
+              const mins = (st && st.games && st.games.minutes) ? st.games.minutes : 0;
+              if (mins < 20) return;
+              const pid = ps.side + '_' + pe.player.id;
+              if (!playerMap.has(pid)) {
+                playerMap.set(pid, {
+                  id: pid,
+                  apiPlayerId: pe.player.id,
+                  name: pe.player.name,
+                  side: ps.side,
+                  teamName: ps.teamName,
+                  position: (st && st.games && st.games.position) ? st.games.position : 'M',
+                  logs: []
+                });
+              }
+              playerMap.get(pid).logs.push({
+                minutes: mins,
+                shots: (st && st.shots && st.shots.total) ? st.shots.total : 0,
+                shotsOnTarget: (st && st.shots && st.shots.on) ? st.shots.on : 0,
+                foulsCommitted: (st && st.fouls && st.fouls.committed) ? st.fouls.committed : 0,
+                foulsDrawn: (st && st.fouls && st.fouls.drawn) ? st.fouls.drawn : 0
+              });
+            });
+          }
+        } catch (e) {
+          /* Ignore individual player endpoint gap */
+        }
+      }
+
+      const serverAudit = {
+        verifiedServer: true,
+        host: API_BASE_URL,
+        httpStatus: 200,
+        fetchedAt: new Date().toLocaleTimeString('es-ES', { hour12: false }),
+        fixtureId: fixture.id,
+        homeTeamId: homeId,
+        awayTeamId: awayId,
+        homeLast10Count: homeLast10.length,
+        homeLast10FixtureIds: homeRawList.map(function (x) { return x.fixture.id; }),
+        awayLast10Count: awayLast10.length,
+        awayLast10FixtureIds: awayRawList.map(function (x) { return x.fixture.id; }),
+        h2hCount: h2hLast5.length,
+        h2hFixtureIds: h2hRawList.map(function (x) { return x.fixture.id; }),
+        injuriesCount: homeInjuries.length + awayInjuries.length,
+        playersCount: playerMap.size,
+        oddsMarketsCount: bet365RawBets.length,
+        bet365LastUpdate: bet365LastUpdate,
+        bet365RawBets: bet365RawBets
+      };
+
+      return {
+        isDemo: false,
+        serverAudit: serverAudit,
+        homeLast10: homeLast10,
+        awayLast10: awayLast10,
+        h2hLast5: h2hLast5,
+        homeInjuries: homeInjuries,
+        awayInjuries: awayInjuries,
+        players: Array.from(playerMap.values()),
+        bet365RawBets: bet365RawBets
+      };
+    }
+
+    // ============================================================================
+    // 7. EXPONENTIAL TIME-DECAY & 500,000-ITERATION CORRELATED MONTE CARLO ENGINE
+    // ============================================================================
+    function computeNormalizedDecayWeights(count, lambda) {
+      const raw = [];
+      let sum = 0;
+      for (let i = 0; i < count; i++) {
+        const w = Math.exp(-lambda * i);
+        raw.push(w);
+        sum += w;
+      }
+      if (sum <= 0) return raw.map(function () { return 1 / Math.max(1, count); });
+      return raw.map(function (w) { return w / sum; });
+    }
+
+    // Averages ONLY over rows where the real API-Football statistic is non-null
+    function weightedAverage(rows, field, weights) {
+      if (!rows || rows.length === 0) return 0;
+      let acc = 0;
+      let wSum = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const val = rows[i][field];
+        if (val === null || val === undefined) continue;
+        const w = weights[i] !== undefined ? weights[i] : 1;
+        acc += val * w;
+        wSum += w;
+      }
+      return wSum > 0 ? acc / wSum : 0;
+    }
+
+    function simpleAverage(rows, field) {
+      if (!rows || rows.length === 0) return 0;
+      let acc = 0;
+      let cnt = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const val = rows[i][field];
+        if (val === null || val === undefined) continue;
+        acc += val;
+        cnt++;
+      }
+      return cnt > 0 ? acc / cnt : 0;
+    }
+
+    function samplePoisson(lambda) {
+      if (lambda <= 0) return 0;
+      if (lambda < 30) {
+        const L = Math.exp(-lambda);
+        let k = 0;
+        let p = 1;
+        do {
+          k++;
+          p *= Math.random();
+        } while (p > L);
+        return k - 1;
+      }
+      const u1 = Math.max(1e-12, Math.random());
+      const u2 = Math.random();
+      const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+      return Math.max(0, Math.round(lambda + Math.sqrt(lambda) * z));
+    }
+
+    function computeInjuryModifiers(bundle) {
+      let homeAttPen = 0;
+      let homeDefPen = 0;
+      let awayAttPen = 0;
+      let awayDefPen = 0;
+
+      if (appState.injuryWeightingOn && bundle) {
+        (bundle.homeInjuries || []).forEach(function (inj) {
+          if (!appState.disabledInjuries[inj.id]) {
+            homeAttPen += inj.attackPenalty || 0;
+            homeDefPen += inj.defensePenalty || 0;
+          }
+        });
+        (bundle.awayInjuries || []).forEach(function (inj) {
+          if (!appState.disabledInjuries[inj.id]) {
+            awayAttPen += inj.attackPenalty || 0;
+            awayDefPen += inj.defensePenalty || 0;
+          }
+        });
+      }
+
+      homeAttPen = Math.min(0.32, homeAttPen);
+      homeDefPen = Math.min(0.32, homeDefPen);
+      awayAttPen = Math.min(0.32, awayAttPen);
+      awayDefPen = Math.min(0.32, awayDefPen);
+
+      return {
+        homeAttPen: homeAttPen,
+        homeDefPen: homeDefPen,
+        awayAttPen: awayAttPen,
+        awayDefPen: awayDefPen
+      };
+    }
+
+    function runMonteCarlo500k(bundle, lambda) {
+      const t0 = performance.now();
+      const hRows = bundle.homeLast10 || [];
+      const aRows = bundle.awayLast10 || [];
+      const wH = computeNormalizedDecayWeights(hRows.length, lambda);
+      const wA = computeNormalizedDecayWeights(aRows.length, lambda);
+      const injMod = computeInjuryModifiers(bundle);
+
+      const hGF = weightedAverage(hRows, 'goalsFor', wH);
+      const hGA = weightedAverage(hRows, 'goalsAgainst', wH);
+      const aGF = weightedAverage(aRows, 'goalsFor', wA);
+      const aGA = weightedAverage(aRows, 'goalsAgainst', wA);
+
+      const homeAdv = 1.08;
+      const baseHomeXG = Math.max(0.20, ((hGF + aGA) * 0.5) * homeAdv * (1 - injMod.homeAttPen) * (1 + injMod.awayDefPen));
+      const baseAwayXG = Math.max(0.18, ((aGF + hGA) * 0.5) * (1 - injMod.awayAttPen) * (1 + injMod.homeDefPen));
+
+      const hShotsRate = Math.max(1, ((weightedAverage(hRows, 'shotsFor', wH) + weightedAverage(aRows, 'shotsAgainst', wA)) * 0.5) * 1.05 * (1 - injMod.homeAttPen * 0.6));
+      const aShotsRate = Math.max(1, ((weightedAverage(aRows, 'shotsFor', wA) + weightedAverage(hRows, 'shotsAgainst', wH)) * 0.5) * (1 - injMod.awayAttPen * 0.6));
+
+      const hShotsRawAvg = weightedAverage(hRows, 'shotsFor', wH);
+      const aShotsRawAvg = weightedAverage(aRows, 'shotsFor', wA);
+      const hSotRawAvg = weightedAverage(hRows, 'sotFor', wH);
+      const aSotRawAvg = weightedAverage(aRows, 'sotFor', wA);
+
+      const hSotRatio = hShotsRawAvg > 0 ? Math.min(0.65, Math.max(0.12, hSotRawAvg / hShotsRawAvg)) : 0.34;
+      const aSotRatio = aShotsRawAvg > 0 ? Math.min(0.65, Math.max(0.12, aSotRawAvg / aShotsRawAvg)) : 0.34;
+
+      const hCornersRate = Math.max(0.5, ((weightedAverage(hRows, 'cornersFor', wH) + weightedAverage(aRows, 'cornersAgainst', wA)) * 0.5) * 1.06 * (1 - injMod.homeAttPen * 0.4));
+      const aCornersRate = Math.max(0.5, ((weightedAverage(aRows, 'cornersFor', wA) + weightedAverage(hRows, 'cornersAgainst', wH)) * 0.5) * (1 - injMod.awayAttPen * 0.4));
+
+      const hFoulsRate = Math.max(1, (weightedAverage(hRows, 'foulsFor', wH) + weightedAverage(aRows, 'foulsAgainst', wA)) * 0.5);
+      const aFoulsRate = Math.max(1, (weightedAverage(aRows, 'foulsFor', wA) + weightedAverage(hRows, 'foulsAgainst', wH)) * 0.5);
+
+      const hFoulsRawAvg = weightedAverage(hRows, 'foulsFor', wH);
+      const aFoulsRawAvg = weightedAverage(aRows, 'foulsFor', wA);
+      const hCardsRawAvg = weightedAverage(hRows, 'cardsFor', wH);
+      const aCardsRawAvg = weightedAverage(aRows, 'cardsFor', wA);
+
+      const hCardPerFoul = hFoulsRawAvg > 0 ? Math.min(0.45, Math.max(0.05, hCardsRawAvg / hFoulsRawAvg)) : 0.18;
+      const aCardPerFoul = aFoulsRawAvg > 0 ? Math.min(0.45, Math.max(0.05, aCardsRawAvg / aFoulsRawAvg)) : 0.18;
+
+      const hOffsidesRate = Math.max(0.1, (weightedAverage(hRows, 'offsidesFor', wH) + weightedAverage(aRows, 'offsidesAgainst', wA)) * 0.5);
+      const aOffsidesRate = Math.max(0.1, (weightedAverage(aRows, 'offsidesFor', wA) + weightedAverage(hRows, 'offsidesAgainst', wH)) * 0.5);
+
+      // Typed arrays for 500,000 correlated trajectories
+      const N = SIM_ITERATIONS;
+      const totGoalsArr = new Uint8Array(N);
+      const homeGoalsArr = new Uint8Array(N);
+      const awayGoalsArr = new Uint8Array(N);
+      const totShotsArr = new Uint8Array(N);
+      const homeShotsArr = new Uint8Array(N);
+      const awayShotsArr = new Uint8Array(N);
+      const totSotArr = new Uint8Array(N);
+      const homeSotArr = new Uint8Array(N);
+      const awaySotArr = new Uint8Array(N);
+      const totCornersArr = new Uint8Array(N);
+      const homeCornersArr = new Uint8Array(N);
+      const awayCornersArr = new Uint8Array(N);
+      const totFoulsArr = new Uint8Array(N);
+      const homeFoulsArr = new Uint8Array(N);
+      const awayFoulsArr = new Uint8Array(N);
+      const totCardsArr = new Uint8Array(N);
+      const homeCardsArr = new Uint8Array(N);
+      const awayCardsArr = new Uint8Array(N);
+      const totOffsidesArr = new Uint8Array(N);
+      const homeOffsidesArr = new Uint8Array(N);
+      const awayOffsidesArr = new Uint8Array(N);
+
+      const scoreMatrix = new Int32Array(225);
+      let homeWins = 0;
+      let draws = 0;
+      let awayWins = 0;
+      let over25 = 0;
+      let bttsYes = 0;
+
+      for (let i = 0; i < N; i++) {
+        const tempoShock = 0.85 + Math.random() * 0.30;
+        const physicalShock = 0.86 + Math.random() * 0.28;
+
+        const hg = samplePoisson(baseHomeXG * tempoShock);
+        const ag = samplePoisson(baseAwayXG * tempoShock);
+
+        if (hg > ag) homeWins++;
+        else if (hg === ag) draws++;
+        else awayWins++;
+
+        if (hg + ag >= 3) over25++;
+        if (hg >= 1 && ag >= 1) bttsYes++;
+
+        const hClamp = hg < 14 ? hg : 14;
+        const aClamp = ag < 14 ? ag : 14;
+        scoreMatrix[hClamp * 15 + aClamp]++;
+
+        const hs = Math.max(hg, samplePoisson(hShotsRate * tempoShock + (hg - baseHomeXG) * 1.1));
+        const as = Math.max(ag, samplePoisson(aShotsRate * tempoShock + (ag - baseAwayXG) * 1.1));
+        const hsot = Math.max(hg, Math.min(hs, samplePoisson(hs * hSotRatio)));
+        const asot = Math.max(ag, Math.min(as, samplePoisson(as * aSotRatio)));
+
+        const hc = samplePoisson(hCornersRate * (0.72 + 0.28 * (hs / Math.max(1, hShotsRate))));
+        const ac = samplePoisson(aCornersRate * (0.72 + 0.28 * (as / Math.max(1, aShotsRate))));
+
+        const hf = samplePoisson(hFoulsRate * physicalShock);
+        const af = samplePoisson(aFoulsRate * physicalShock);
+        const hcd = samplePoisson(hf * hCardPerFoul);
+        const acd = samplePoisson(af * aCardPerFoul);
+
+        const hof = samplePoisson(hOffsidesRate * tempoShock);
+        const aof = samplePoisson(aOffsidesRate * tempoShock);
+
+        homeGoalsArr[i] = hg;
+        awayGoalsArr[i] = ag;
+        totGoalsArr[i] = hg + ag;
+
+        homeShotsArr[i] = hs;
+        awayShotsArr[i] = as;
+        totShotsArr[i] = hs + as;
+
+        homeSotArr[i] = hsot;
+        awaySotArr[i] = asot;
+        totSotArr[i] = hsot + asot;
+
+        homeCornersArr[i] = hc;
+        awayCornersArr[i] = ac;
+        totCornersArr[i] = hc + ac;
+
+        homeFoulsArr[i] = hf;
+        awayFoulsArr[i] = af;
+        totFoulsArr[i] = hf + af;
+
+        homeCardsArr[i] = hcd;
+        awayCardsArr[i] = acd;
+        totCardsArr[i] = hcd + acd;
+
+        homeOffsidesArr[i] = hof;
+        awayOffsidesArr[i] = aof;
+        totOffsidesArr[i] = hof + aof;
+      }
+
+      const scoreList = [];
+      for (let h = 0; h < 15; h++) {
+        for (let a = 0; a < 15; a++) {
+          const cnt = scoreMatrix[h * 15 + a];
+          if (cnt > 0) {
+            scoreList.push({
+              score: h + ' - ' + a,
+              homeGoals: h,
+              awayGoals: a,
+              count: cnt,
+              prob: cnt / N
+            });
+          }
+        }
+      }
+      scoreList.sort(function (x, y) { return y.count - x.count; });
+      const top10Scores = scoreList.slice(0, 10);
+
+      function summarizeMetric(hArr, aArr, tArr) {
+        let sumH = 0;
+        let sumA = 0;
+        let sumT = 0;
+        const hist = new Int32Array(256);
+        for (let i = 0; i < N; i++) {
+          sumH += hArr[i];
+          sumA += aArr[i];
+          const tv = tArr[i];
+          sumT += tv;
+          hist[tv < 255 ? tv : 255]++;
+        }
+        const meanH = sumH / N;
+        const meanA = sumA / N;
+        const meanT = sumT / N;
+
+        let sqDiff = 0;
+        let cum = 0;
+        let p10 = 0;
+        let p50 = 0;
+        let p90 = 0;
+        let got10 = false;
+        let got50 = false;
+        let got90 = false;
+
+        for (let v = 0; v < 256; v++) {
+          const c = hist[v];
+          if (c > 0) {
+            sqDiff += c * (v - meanT) * (v - meanT);
+            cum += c;
+            if (!got10 && cum >= N * 0.10) { p10 = v; got10 = true; }
+            if (!got50 && cum >= N * 0.50) { p50 = v; got50 = true; }
+            if (!got90 && cum >= N * 0.90) { p90 = v; got90 = true; }
+          }
+        }
+
+        return {
+          homeMean: meanH,
+          awayMean: meanA,
+          totalMean: meanT,
+          median: p50,
+          p10: p10,
+          p90: p90,
+          std: Math.sqrt(sqDiff / N)
+        };
+      }
+
+      const elapsedMs = Math.round(performance.now() - t0);
+
+      return {
+        iterations: N,
+        elapsedMs: elapsedMs,
+        injMod: injMod,
+        wH: wH,
+        wA: wA,
+        outcomes: {
+          homeWin: homeWins / N,
+          draw: draws / N,
+          awayWin: awayWins / N,
+          over25: over25 / N,
+          bttsYes: bttsYes / N,
+          homeWinCount: homeWins,
+          drawCount: draws,
+          awayWinCount: awayWins,
+          over25Count: over25,
+          bttsYesCount: bttsYes
+        },
+        top10Scores: top10Scores,
+        metrics: {
+          goals: summarizeMetric(homeGoalsArr, awayGoalsArr, totGoalsArr),
+          shots: summarizeMetric(homeShotsArr, awayShotsArr, totShotsArr),
+          shotsOnTarget: summarizeMetric(homeSotArr, awaySotArr, totSotArr),
+          corners: summarizeMetric(homeCornersArr, awayCornersArr, totCornersArr),
+          fouls: summarizeMetric(homeFoulsArr, awayFoulsArr, totFoulsArr),
+          cards: summarizeMetric(homeCardsArr, awayCardsArr, totCardsArr),
+          offsides: summarizeMetric(homeOffsidesArr, awayOffsidesArr, totOffsidesArr)
+        },
+        arrays: {
+          goals: { home: homeGoalsArr, away: awayGoalsArr, total: totGoalsArr },
+          shots: { home: homeShotsArr, away: awayShotsArr, total: totShotsArr },
+          shotsOnTarget: { home: homeSotArr, away: awaySotArr, total: totSotArr },
+          corners: { home: homeCornersArr, away: awayCornersArr, total: totCornersArr },
+          fouls: { home: homeFoulsArr, away: awayFoulsArr, total: totFoulsArr },
+          cards: { home: homeCardsArr, away: awayCardsArr, total: totCardsArr },
+          offsides: { home: homeOffsidesArr, away: awayOffsidesArr, total: totOffsidesArr }
+        }
+      };
+    }
+
+    function queryOverUnderFromArrays(simResult, metricKey, scopeKey, line) {
+      const arr = simResult.arrays[metricKey][scopeKey];
+      const N = simResult.iterations;
+      let overCount = 0;
+      for (let i = 0; i < N; i++) {
+        if (arr[i] > line) overCount++;
+      }
+      const underCount = N - overCount;
+      return {
+        overCount: overCount,
+        underCount: underCount,
+        overProb: overCount / N,
+        underProb: underCount / N
+      };
+    }
+
+    // ============================================================================
+    // 8. AUTONOMOUS AI TIPSTER BOT (100% REAL BET365 #8 MARKETS + KELLY STAKING)
+    // ============================================================================
+    function runAiTipsterAnalysis(fixture, bundle, sim) {
+      const hName = fixture.homeTeam.name;
+      const aName = fixture.awayTeam.name;
+
+      const h2h = bundle.h2hLast5 || [];
+      const h2hAvgCorners = h2h.length > 0 ? simpleAverage(h2h, 'corners') : 0;
+      const h2hAvgCards = h2h.length > 0 ? simpleAverage(h2h, 'cards') : 0;
+
+      const riskCfg = {
+        conservative: { kellyMult: 0.25, minProb: 0.56, minEdge: 0.015 },
+        balanced: { kellyMult: 0.45, minProb: 0.42, minEdge: 0.025 },
+        aggressive: { kellyMult: 0.70, minProb: 0.28, minEdge: 0.035 }
+      }[appState.riskProfile] || { kellyMult: 0.45, minProb: 0.42, minEdge: 0.025 };
+
+      // Build evaluated markets strictly from REAL Bet365 (#8) bets returned by API-Football /odds
+      const rawBets = bundle.bet365RawBets || [];
+      const evaluatedMarkets = [];
+      const seenKeys = new Set();
+
+      rawBets.forEach(function (betObj) {
+        const vals = Array.isArray(betObj.values) ? betObj.values : [];
+        vals.forEach(function (valObj) {
+          const item = buildBet365EvaluatedMarket(betObj, valObj, fixture, sim);
+          if (!item || seenKeys.has(item.key)) return;
+          seenKeys.add(item.key);
+
+          const bookOdds = (appState.customOdds[item.key] && appState.customOdds[item.key] > 1.01)
+            ? appState.customOdds[item.key]
+            : item.bookOdds;
+          const oddsSource = (appState.customOdds[item.key] && appState.customOdds[item.key] > 1.01)
+            ? 'Manual'
+            : item.oddsSource;
+
+          const fairOdds = 1 / item.prob;
+          const ev = (item.prob * bookOdds) - 1;
+          const b = bookOdds - 1;
+          const fullKelly = b > 0 ? Math.max(0, (b * item.prob - (1 - item.prob)) / b) : 0;
+          const appliedKelly = Math.min(0.08, fullKelly * riskCfg.kellyMult);
+          const stakeEur = ev >= riskCfg.minEdge ? Math.round(appState.bankroll * appliedKelly * 10) / 10 : 0;
+
+          const alignmentScore = Math.min(99, Math.max(35, Math.round((item.prob * 0.65 + Math.max(0, ev) * 1.5) * 100)));
+          const compositeScore = (ev * 100) + (item.prob >= riskCfg.minProb ? 4.5 : -2.5);
+
+          evaluatedMarkets.push({
+            key: item.key,
+            betId: item.betId,
+            category: item.category,
+            label: item.label,
+            prob: item.prob,
+            fairOdds: fairOdds,
+            bookOdds: bookOdds,
+            oddsSource: oddsSource,
+            ev: ev,
+            kellyPct: appliedKelly * 100,
+            stakeEur: stakeEur,
+            alignmentScore: alignmentScore,
+            compositeScore: compositeScore
+          });
+        });
+      });
+
+      const ranked = evaluatedMarkets.slice().sort(function (a, b) {
+        return b.compositeScore - a.compositeScore;
+      });
+
+      const topPick = ranked.length > 0 ? ranked[0] : null;
+
+      // Secondary best picks across distinct Bet365 categories
+      const secondaryPicks = [];
+      const usedCategories = new Set();
+      if (topPick) usedCategories.add(topPick.category);
+
+      ranked.forEach(function (item) {
+        if (secondaryPicks.length >= 4) return;
+        if (!usedCategories.has(item.category)) {
+          usedCategories.add(item.category);
+          secondaryPicks.push(item);
+        }
+      });
+
+      // Player Stats ranked by empirical Poisson probability per 90' from /fixtures/players
+      const playerStats = computeAggregatedPlayerStats(bundle, appState.lambda);
+      const playerProps = [];
+      playerStats.forEach(function (p) {
+        if (p.prob1Sot >= 0.55) {
+          playerProps.push({
+            player: p.name,
+            team: p.teamName,
+            market: '≥ 1 Remate a Puerta',
+            avgPer90: p.sotPer90.toFixed(2) + ' /90\'',
+            prob: p.prob1Sot,
+            fairOdds: 1 / p.prob1Sot
+          });
+        }
+        if (p.prob2Fouls >= 0.55) {
+          playerProps.push({
+            player: p.name,
+            team: p.teamName,
+            market: '≥ 2 Faltas Cometidas',
+            avgPer90: p.foulsCommittedPer90.toFixed(2) + ' /90\'',
+            prob: p.prob2Fouls,
+            fairOdds: 1 / p.prob2Fouls
+          });
+        }
+      });
+      playerProps.sort(function (a, b) { return b.prob - a.prob; });
+
+      // Generate Automated Quantitative Spanish Narrative & Statistical Risk Alerts
+      const hDecayGF = weightedAverage(bundle.homeLast10, 'goalsFor', sim.wH);
+      const aDecayGF = weightedAverage(bundle.awayLast10, 'goalsFor', sim.wA);
+      const topScore = sim.top10Scores[0] ? sim.top10Scores[0].score : '1 - 1';
+      const topScorePct = sim.top10Scores[0] ? (sim.top10Scores[0].prob * 100).toFixed(1) : '12.0';
+
+      const narrativeParagraphs = [
+        'Tras ejecutar <strong>500.000 simulaciones correlacionadas de Montecarlo</strong> sobre los datos brutos reales de API-Football con decaimiento exponencial <strong>λ = ' + appState.lambda.toFixed(2) + '</strong>, el modelo proyecta <strong>' + sim.metrics.goals.totalMean.toFixed(2) + ' goles esperados</strong> (' + hName + ': ' + sim.metrics.goals.homeMean.toFixed(2) + ' vs ' + aName + ': ' + sim.metrics.goals.awayMean.toFixed(2) + '), siendo el marcador exacto más probable el <strong>' + topScore + ' (' + topScorePct + '%)</strong>.',
+        'En sus últimos ' + bundle.homeLast10.length + ' y ' + bundle.awayLast10.length + ' partidos reales ponderados por forma actual, <strong>' + hName + '</strong> promedia <strong>' + hDecayGF.toFixed(2) + ' goles</strong> y <strong>' + sim.metrics.corners.homeMean.toFixed(1) + ' córners</strong>, mientras que <strong>' + aName + '</strong> registra <strong>' + aDecayGF.toFixed(2) + ' goles</strong> y <strong>' + sim.metrics.shots.awayMean.toFixed(1) + ' remates</strong>.' + (h2h.length > 0 ? (' En los últimos ' + h2h.length + ' H2H reales se promedian <strong>' + h2hAvgCorners.toFixed(1) + ' córners</strong> y <strong>' + h2hAvgCards.toFixed(1) + ' tarjetas</strong>.') : ''),
+        topPick
+          ? ('Cruzando con las <strong>' + evaluatedMarkets.length + ' cuotas reales descargadas de Bet365 (ID: 8)</strong>, la selección con mejor equilibrio matemático es <strong>' + topPick.label + '</strong> a cuota <strong>@' + topPick.bookOdds.toFixed(2) + '</strong> (Prob. 500K: <strong>' + (topPick.prob * 100).toFixed(1) + '%</strong> | EV: <strong>' + (topPick.ev >= 0 ? '+' : '') + (topPick.ev * 100).toFixed(1) + '%</strong>).')
+          : ('El endpoint <strong>/odds?fixture=' + fixture.id + '&bookmaker=8</strong> aún no tiene cuotas pre-partido abiertas en Bet365 (ID: 8) para este encuentro (API-Football publica cuotas de Bet365 entre 7 días y unas horas antes del inicio).')
+      ];
+
+      const alerts = [];
+      if (sim.injMod.homeAttPen >= 0.06 || sim.injMod.awayAttPen >= 0.06) {
+        alerts.push('⚠️ Bajas médicas reales (/injuries): penalización aplicada del -' + (sim.injMod.homeAttPen * 100).toFixed(1) + '% en ' + hName + ' y -' + (sim.injMod.awayAttPen * 100).toFixed(1) + '% en ' + aName + '.');
+      }
+      if (sim.metrics.cards.totalMean >= 4.7) {
+        alerts.push('🟨 Alta intensidad disciplinaria real: media proyectada de ' + sim.metrics.cards.totalMean.toFixed(2) + ' tarjetas y ' + sim.metrics.fouls.totalMean.toFixed(1) + ' faltas.');
+      }
+      if (!topPick) {
+        alerts.push('ℹ️ Sin cuotas publicadas todavía en Bet365 (ID: 8) para este fixture en API-Football. Puedes consultar las cuotas justas del modelo en la pestaña "Simulación 500K & Variables".');
+      } else if (topPick.ev < 0) {
+        alerts.push('🛡️ Sin ventaja matemática (EV < 0%) en las cuotas actuales de Bet365 (#8): el Bot recomienda Stake 0 €.');
+      } else {
+        alerts.push('✅ Valor Esperado Positivo (EV+) verificado directamente frente a cuota real de Bet365 (ID: 8).');
+      }
+
+      return {
+        fixture: fixture,
+        topPick: topPick,
+        secondaryPicks: secondaryPicks,
+        playerProps: playerProps.slice(0, 5),
+        allMarkets: evaluatedMarkets,
+        narrativeParagraphs: narrativeParagraphs,
+        alerts: alerts
+      };
+    }
+
+    // ============================================================================
+    // 9. SELECTION WORKFLOW, BATCH MATCHDAY SCANNER & RECOMPUTATION
+    // ============================================================================
+    async function selectAndAnalyzeFixture(fixtureId) {
+      const fixture = appState.fixtures.find(function (f) { return f.id === fixtureId; });
+      if (!fixture) return;
+
+      appState.activeFixtureId = fixtureId;
+      appState.customOdds = {};
+      appState.disabledInjuries = {};
+      renderFixturesStrip();
+
+      try {
+        setProgress(true, 35, 'Descargando datos brutos REALES y cuotas Bet365 (#8) para ' + fixture.homeTeam.name + ' vs ' + fixture.awayTeam.name + '...');
+        const bundle = await fetchLiveRawBundle(fixture);
+        setProgress(false);
+
+        appState.rawBundle = bundle;
+        updateConnectionStatusBanner();
+        recomputeSimulationAndBot();
+      } catch (err) {
+        setProgress(false);
+        appendApiLog('Error al descargar datos reales del partido: ' + err.message, 'error');
+        showToast('Error al descargar datos reales del partido: ' + err.message, 'error');
+        updateConnectionStatusBanner();
+      }
+    }
+
+    function recomputeSimulationAndBot() {
+      const fixture = appState.fixtures.find(function (f) { return f.id === appState.activeFixtureId; });
+      if (!fixture || !appState.rawBundle) return;
+
+      const sim = runMonteCarlo500k(appState.rawBundle, appState.lambda);
+      appState.simResult = sim;
+
+      const report = runAiTipsterAnalysis(fixture, appState.rawBundle, sim);
+      appState.aiReport = report;
+      appState.radarReports[fixture.id] = report;
+
+      updateRadarBadgeCount();
+      renderActiveMatchHeader(fixture, appState.rawBundle, sim);
+      renderDecayChart();
+      renderInjuriesPanel(appState.rawBundle, sim.injMod);
+      renderAiBotTab();
+      renderSimulationTab();
+      renderPlayersTab();
+      renderHistoryTab();
+    }
+
+    async function scanAllMatchdayWithAiBot(openModalAfter) {
+      if (!appState.fixtures || appState.fixtures.length === 0) {
+        showToast('No hay partidos reales cargados para escanear.', 'warn');
+        return;
+      }
+
+      const total = appState.fixtures.length;
+      for (let i = 0; i < total; i++) {
+        const fx = appState.fixtures[i];
+        setProgress(true, ((i + 1) / total) * 100, 'Bot IA descargando datos reales (' + (i + 1) + '/' + total + '): ' + fx.homeTeam.name + ' vs ' + fx.awayTeam.name + '...');
+        await sleep(25);
+
+        try {
+          const bundle = await fetchLiveRawBundle(fx);
+          const sim = runMonteCarlo500k(bundle, appState.lambda);
+          const rep = runAiTipsterAnalysis(fx, bundle, sim);
+          appState.radarReports[fx.id] = rep;
+
+          if (fx.id === appState.activeFixtureId) {
+            appState.rawBundle = bundle;
+            appState.simResult = sim;
+            appState.aiReport = rep;
+          }
+        } catch (e) {
+          appendApiLog('Saltando ' + fx.homeTeam.name + ' vs ' + fx.awayTeam.name + ': ' + e.message, 'warn');
+        }
+      }
+
+      setProgress(false);
+      updateRadarBadgeCount();
+      renderFixturesStrip();
+      if (openModalAfter) {
+        renderRadarModal();
+        document.getElementById('radarModal').classList.remove('hidden');
+      }
+      showToast('Escaneo completo: ' + Object.keys(appState.radarReports).length + ' partidos reales analizados.', 'success');
+    }
+
+    function updateRadarBadgeCount() {
+      const badge = document.getElementById('radarBadgeCount');
+      if (badge) {
+        badge.textContent = String(Object.keys(appState.radarReports).length);
+      }
+    }
+
+    // ============================================================================
+    // 10. UI RENDERING FUNCTIONS (ALL TABS + RADAR & SERVER AUDIT MODALS)
+    // ============================================================================
+    function renderWeekendSubPills() {
+      const container = document.getElementById('weekendSubPills');
+      const list = document.getElementById('weekendPillsList');
+      const hint = document.getElementById('weekendFilterHint');
+      if (!container || !list) return;
+
+      if (appState.queryMode !== 'weekend') {
+        container.classList.add('hidden');
+        if (hint) {
+          hint.textContent = appState.queryMode === 'next10'
+            ? 'Vista: Próximos 10 Partidos Oficiales'
+            : ('Vista: Día Individual (' + appState.selectedDate + ')');
+        }
+        return;
+      }
+
+      container.classList.remove('hidden');
+      const dates = getWeekendDatesAround(appState.selectedDate);
+      if (hint) hint.textContent = 'Vista: Fin de Semana (' + dates[0] + ' → ' + dates[3] + ')';
+
+      let html = '';
+      const allCls = appState.weekendSubDate === 'ALL'
+        ? 'bg-cyan-500 text-slate-950 font-bold'
+        : 'bg-[#090d16] text-slate-300 border border-quant-border hover:bg-slate-800';
+      html += '<button type="button" data-wk-date="ALL" class="wk-pill px-2.5 py-1 rounded-lg text-[11px] font-mono transition ' + allCls + '">Todos (4 Días)</button>';
+
+      dates.forEach(function (d) {
+        const cls = appState.weekendSubDate === d
+          ? 'bg-cyan-500 text-slate-950 font-bold'
+          : 'bg-[#090d16] text-slate-300 border border-quant-border hover:bg-slate-800';
+        html += '<button type="button" data-wk-date="' + d + '" class="wk-pill px-2.5 py-1 rounded-lg text-[11px] font-mono transition ' + cls + '">' + formatShortSpanishDate(d) + '</button>';
+      });
+      list.innerHTML = html;
+
+      list.querySelectorAll('.wk-pill').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          appState.weekendSubDate = btn.getAttribute('data-wk-date');
+          renderWeekendSubPills();
+          renderFixturesStrip();
+        });
+      });
+    }
+
+    function renderFixturesStrip() {
+      const strip = document.getElementById('fixturesStrip');
+      const hdr = document.getElementById('fixturesHeaderLabel');
+      if (!strip) return;
+
+      const visible = appState.fixtures.filter(function (f) {
+        if (appState.queryMode !== 'weekend' || appState.weekendSubDate === 'ALL') return true;
+        return f.date === appState.weekendSubDate;
+      });
+
+      if (hdr) {
+        hdr.textContent = 'Partidos reales en servidor (' + visible.length + ')';
+      }
+
+      if (visible.length === 0) {
+        strip.innerHTML =
+          '<div class="col-span-full bg-[#090d16] border border-quant-border rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-300">' +
+            '<span>No hay partidos oficiales programados en API-Football para esta liga en la fecha <strong>' + appState.selectedDate + '</strong>.</span>' +
+            '<div class="flex items-center gap-2">' +
+              '<button type="button" id="emptyLoadWeekendBtn" class="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold">📅 Ver Fin de Semana</button>' +
+              '<button type="button" id="emptyLoadNext10Btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">⏭️ Cargar Próximos 10 Partidos</button>' +
+            '</div>' +
+          '</div>';
+
+        const wkBtn = document.getElementById('emptyLoadWeekendBtn');
+        if (wkBtn) {
+          wkBtn.addEventListener('click', function () {
+            appState.queryMode = 'weekend';
+            appState.weekendSubDate = 'ALL';
+            loadLiveFixturesFromApi();
+          });
+        }
+        const nxBtn = document.getElementById('emptyLoadNext10Btn');
+        if (nxBtn) {
+          nxBtn.addEventListener('click', function () {
+            appState.queryMode = 'next10';
+            loadLiveFixturesFromApi();
+          });
+        }
+        return;
+      }
+
+      strip.innerHTML = visible.map(function (fx) {
+        const isSelected = fx.id === appState.activeFixtureId;
+        const scanned = appState.radarReports[fx.id];
+        const cardBorder = isSelected
+          ? 'border-cyan-400 bg-cyan-950/20 shadow-lg shadow-cyan-500/10'
+          : 'border-quant-border bg-[#090d16] hover:border-slate-600';
+
+        const aiTag = (scanned && scanned.topPick)
+          ? '<div class="mt-2 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] font-mono"><span class="text-violet-300 truncate max-w-[140px]">🤖 ' + scanned.topPick.label + '</span><span class="text-emerald-400 font-bold">@' + scanned.topPick.bookOdds.toFixed(2) + '</span></div>'
+          : '';
+
+        return (
+          '<div class="border rounded-xl p-3 flex flex-col justify-between transition cursor-pointer ' + cardBorder + '" data-fixture-card="' + fx.id + '">' +
+            '<div>' +
+              '<div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1.5">' +
+                '<span>' + formatShortSpanishDate(fx.date) + ' · ' + fx.time + '</span>' +
+                '<span class="text-emerald-400">#' + fx.id + '</span>' +
+              '</div>' +
+              '<div class="space-y-1 text-xs font-bold text-slate-100">' +
+                '<div class="flex items-center justify-between"><span class="truncate">' + fx.homeTeam.name + '</span><span class="text-[10px] font-mono text-cyan-400">' + fx.homeTeam.code + '</span></div>' +
+                '<div class="flex items-center justify-between"><span class="truncate">' + fx.awayTeam.name + '</span><span class="text-[10px] font-mono text-rose-400">' + fx.awayTeam.code + '</span></div>' +
+              '</div>' +
+            '</div>' +
+            aiTag +
+            '<button type="button" data-analyze-id="' + fx.id + '" class="mt-2.5 w-full py-1.5 rounded-lg text-[11px] font-bold transition ' + (isSelected ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-slate-200') + '">' +
+              (isSelected ? '✓ Activo (100% Real)' : 'Analizar y Simular') +
+            '</button>' +
+          '</div>'
+        );
+      }).join('');
+
+      strip.querySelectorAll('[data-fixture-card]').forEach(function (card) {
+        card.addEventListener('click', function () {
+          const fid = Number(card.getAttribute('data-fixture-card'));
+          selectAndAnalyzeFixture(fid);
+        });
+      });
+    }
+
+    function renderActiveMatchHeader(fixture, bundle, sim) {
+      document.getElementById('homeBadgeCircle').textContent = fixture.homeTeam.code;
+      document.getElementById('awayBadgeCircle').textContent = fixture.awayTeam.code;
+      document.getElementById('matchTitle').textContent = fixture.homeTeam.name + ' vs ' + fixture.awayTeam.name;
+      document.getElementById('matchRoundBadge').textContent = fixture.round + ' · ' + fixture.leagueName;
+      document.getElementById('matchSubtitle').textContent = fixture.venue + ' · ' + fixture.date + ' · ' + fixture.time + ' CET';
+      document.getElementById('simComputeTime').textContent = sim.elapsedMs + ' ms';
+
+      const b365Count = (appState.aiReport && appState.aiReport.allMarkets) ? appState.aiReport.allMarkets.length : 0;
+      const oddsBadge = document.getElementById('realOddsBadge');
+      if (b365Count > 0) {
+        oddsBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold';
+        oddsBadge.textContent = 'Bet365 (#8): ' + b365Count + ' cuotas reales';
+      } else {
+        oddsBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        oddsBadge.textContent = 'Bet365 (#8): Sin cuotas abiertas aún';
+      }
+
+      const proofBadge = document.getElementById('matchServerProofBadge');
+      if (proofBadge && bundle && bundle.serverAudit) {
+        proofBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/45 font-bold';
+        proofBadge.textContent = '🛡️ SERVIDOR REAL VERIFICADO · ID #' + bundle.serverAudit.fixtureId + ' (' + bundle.serverAudit.fetchedAt + ')';
+      }
+    }
+
+    function renderDecayChart() {
+      const container = document.getElementById('decayBarsContainer');
+      const lbl = document.getElementById('lambdaValueLabel');
+      const hl = document.getElementById('halfLifeLabel');
+      if (lbl) lbl.textContent = appState.lambda.toFixed(2);
+      if (hl) {
+        hl.textContent = appState.lambda > 0.001 ? (Math.LN2 / appState.lambda).toFixed(1) : '∞';
+      }
+      if (!container) return;
+
+      const weights = computeNormalizedDecayWeights(10, appState.lambda);
+      const maxW = Math.max.apply(null, weights);
+      container.innerHTML = weights.map(function (w, idx) {
+        const heightPct = Math.max(12, Math.round((w / maxW) * 100));
+        return (
+          '<div class="flex flex-col items-center justify-end h-full gap-0.5" title="P' + (idx + 1) + ': ' + (w * 100).toFixed(1) + '%">' +
+            '<div class="w-full rounded-t bg-gradient-to-t from-cyan-600 to-cyan-400 transition-all duration-200" style="height:' + heightPct + '%"></div>' +
+            '<span class="text-[9px] font-mono text-slate-400">P' + (idx + 1) + '</span>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function renderInjuriesPanel(bundle, injMod) {
+      const grid = document.getElementById('quickInjuriesGrid');
+      const hTag = document.getElementById('homeInjuryPenaltyTag');
+      const aTag = document.getElementById('awayInjuryPenaltyTag');
+
+      if (hTag) hTag.textContent = 'Local: -' + (injMod.homeAttPen * 100).toFixed(1) + '% Atq / -' + (injMod.homeDefPen * 100).toFixed(1) + '% Def';
+      if (aTag) aTag.textContent = 'Visitante: -' + (injMod.awayAttPen * 100).toFixed(1) + '% Atq / -' + (injMod.awayDefPen * 100).toFixed(1) + '% Def';
+
+      if (!grid) return;
+      const allInj = (bundle.homeInjuries || []).concat(bundle.awayInjuries || []);
+      if (allInj.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-xs text-slate-400 bg-[#090d16] border border-quant-border rounded-xl p-2.5">Sin bajas médicas registradas en /injuries para este encuentro.</div>';
+        return;
+      }
+
+      grid.innerHTML = allInj.map(function (inj) {
+        const active = appState.injuryWeightingOn && !appState.disabledInjuries[inj.id];
+        const badgeColor = inj.side === 'HOME' ? 'text-cyan-300 border-cyan-500/30' : 'text-rose-300 border-rose-500/30';
+        return (
+          '<label class="flex items-start gap-2 bg-[#090d16] border border-quant-border rounded-xl p-2 cursor-pointer text-[11px]">' +
+            '<input type="checkbox" data-inj-id="' + inj.id + '" ' + (active ? 'checked' : '') + ' class="mt-0.5 rounded bg-slate-900 border-slate-700 text-rose-500 focus:ring-0" />' +
+            '<div class="min-w-0 flex-1">' +
+              '<div class="flex items-center justify-between gap-1">' +
+                '<span class="font-bold text-slate-100 truncate">' + inj.player + '</span>' +
+                '<span class="text-[9px] font-mono px-1.5 rounded border ' + badgeColor + '">' + (inj.side === 'HOME' ? 'LOC' : 'VIS') + '</span>' +
+              '</div>' +
+              '<div class="text-[10px] text-slate-400 truncate">' + inj.reason + '</div>' +
+            '</div>' +
+          '</label>'
+        );
+      }).join('');
+
+      grid.querySelectorAll('[data-inj-id]').forEach(function (chk) {
+        chk.addEventListener('change', function () {
+          const id = chk.getAttribute('data-inj-id');
+          appState.disabledInjuries[id] = !chk.checked;
+          recomputeSimulationAndBot();
+        });
+      });
+    }
+
+    function renderAiBotTab() {
+      const rep = appState.aiReport;
+      if (!rep) return;
+      const top = rep.topPick;
+
+      const countBadge = document.getElementById('bet365MarketsCountBadge');
+      if (countBadge) {
+        countBadge.textContent = rep.allMarkets.length + ' cuotas reales Bet365 (#8)';
+      }
+
+      // 1. Top Pick Hero Card
+      const hero = document.getElementById('aiTopPickCard');
+      if (hero) {
+        if (!top) {
+          hero.innerHTML =
+            '<div class="space-y-3">' +
+              '<span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono text-[11px] font-bold">⏳ SIN CUOTAS BET365 (#8) EN SERVIDOR</span>' +
+              '<h3 class="text-lg font-extrabold text-white">Bet365 aún no ha publicado cuotas pre-partido en API-Football</h3>' +
+              '<p class="text-xs text-slate-300 leading-relaxed">Para evitar inventar cuotas estimadas, el Bot IA no genera apuestas hasta que <code>/odds?fixture=' + rep.fixture.id + '&bookmaker=8</code> devuelva cotizaciones reales. Mientras tanto, revisa las probabilidades y cuotas justas exactas de las 500.000 simulaciones en la pestaña <strong>"📊 Simulación 500K & Variables"</strong>.</p>' +
+            '</div>';
+        } else {
+          const evSign = top.ev >= 0 ? '+' : '';
+          const evColor = top.ev >= 0 ? 'text-emerald-400' : 'text-rose-400';
+          hero.innerHTML =
+            '<div class="space-y-3">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="px-2.5 py-1 rounded-lg bg-violet-500/20 border border-violet-500/40 text-violet-300 font-mono text-[11px] font-bold">🏆 SELECCIÓN TOP #1 · BET365 (#8)</span>' +
+                '<span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-[11px]">Confianza ' + top.alignmentScore + '/100</span>' +
+              '</div>' +
+              '<div>' +
+                '<div class="text-[11px] font-mono uppercase text-slate-400">' + top.category + ' · ' + top.oddsSource + '</div>' +
+                '<h3 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">' + top.label + '</h3>' +
+              '</div>' +
+              '<div class="grid grid-cols-3 gap-2.5 pt-1">' +
+                '<div class="bg-[#090d16]/90 border border-quant-border rounded-xl p-2.5">' +
+                  '<div class="text-[10px] text-slate-400 font-mono">Prob. 500K</div>' +
+                  '<div class="text-lg font-extrabold text-cyan-400 tabular-mono">' + (top.prob * 100).toFixed(1) + '%</div>' +
+                '</div>' +
+                '<div class="bg-[#090d16]/90 border border-quant-border rounded-xl p-2.5">' +
+                  '<div class="text-[10px] text-slate-400 font-mono">Cuota Bet365</div>' +
+                  '<div class="text-lg font-extrabold text-amber-300 tabular-mono">@' + top.bookOdds.toFixed(2) + '</div>' +
+                '</div>' +
+                '<div class="bg-[#090d16]/90 border border-quant-border rounded-xl p-2.5">' +
+                  '<div class="text-[10px] text-slate-400 font-mono">Valor (EV+)</div>' +
+                  '<div class="text-lg font-extrabold ' + evColor + ' tabular-mono">' + evSign + (top.ev * 100).toFixed(1) + '%</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="pt-3 border-t border-violet-500/30 flex items-center justify-between gap-3">' +
+              '<div>' +
+                '<div class="text-[10px] font-mono uppercase text-slate-400">Stake Recomendado (Kelly)</div>' +
+                '<div class="text-base font-extrabold text-emerald-400 tabular-mono">' + top.stakeEur.toFixed(2) + ' € <span class="text-xs font-normal text-slate-400">(' + top.kellyPct.toFixed(2) + '% banca)</span></div>' +
+              '</div>' +
+              '<button type="button" id="btnCopySinglePick" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold transition">📋 Copiar Pick</button>' +
+            '</div>';
+
+          const copyBtn = document.getElementById('btnCopySinglePick');
+          if (copyBtn) {
+            copyBtn.addEventListener('click', function () {
+              const msg = '🤖 QuantBet AI Tipster (Bet365 #8) | ' + rep.fixture.homeTeam.name + ' vs ' + rep.fixture.awayTeam.name + ' -> ' + top.label + ' @' + top.bookOdds.toFixed(2) + ' (Prob 500K: ' + (top.prob * 100).toFixed(1) + '% | EV: ' + evSign + (top.ev * 100).toFixed(1) + '% | Stake: ' + top.stakeEur.toFixed(2) + '€)';
+              copyTextToClipboard(msg, 'Pronóstico copiado al portapapeles.');
+            });
+          }
+        }
+      }
+
+      // 2. Automated Spanish Narrative & Risk Alerts
+      const narEl = document.getElementById('aiNarrativeBody');
+      if (narEl) {
+        narEl.innerHTML = rep.narrativeParagraphs.map(function (p) {
+          return '<p>' + p + '</p>';
+        }).join('');
+      }
+      const alertBox = document.getElementById('aiRiskAlertsBox');
+      if (alertBox) {
+        alertBox.innerHTML = rep.alerts.map(function (a) {
+          return '<div class="text-xs text-amber-200 font-medium">' + a + '</div>';
+        }).join('');
+      }
+
+      // 3. Secondary Best Picks Grid
+      const secGrid = document.getElementById('aiSecondaryPicksGrid');
+      if (secGrid) {
+        if (rep.secondaryPicks.length === 0) {
+          secGrid.innerHTML = '<div class="col-span-full text-xs text-slate-400 bg-[#090d16] border border-quant-border rounded-xl p-3">Sin mercados secundarios de Bet365 (#8) adicionales disponibles en API-Football para este partido.</div>';
+        } else {
+          secGrid.innerHTML = rep.secondaryPicks.map(function (sp) {
+            const evSign = sp.ev >= 0 ? '+' : '';
+            const evClr = sp.ev >= 0 ? 'text-emerald-400' : 'text-slate-400';
+            return (
+              '<div class="bg-[#090d16] border border-quant-border rounded-xl p-3 flex flex-col justify-between gap-2">' +
+                '<div>' +
+                  '<div class="flex items-center justify-between text-[10px] font-mono text-slate-400">' +
+                    '<span>' + sp.category + '</span>' +
+                    '<span class="text-emerald-400">' + sp.oddsSource + '</span>' +
+                  '</div>' +
+                  '<div class="text-xs font-bold text-white mt-0.5">' + sp.label + '</div>' +
+                '</div>' +
+                '<div class="flex items-center justify-between text-xs tabular-mono pt-1.5 border-t border-slate-800/80">' +
+                  '<span class="text-cyan-400 font-bold">' + (sp.prob * 100).toFixed(1) + '%</span>' +
+                  '<span class="text-amber-300 font-bold">@' + sp.bookOdds.toFixed(2) + '</span>' +
+                  '<span class="' + evClr + ' font-bold">' + evSign + (sp.ev * 100).toFixed(1) + '% EV</span>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+      }
+
+      // 4. Highlighted Player Props (Real empirical stats from /fixtures/players, NO fake odds!)
+      const propList = document.getElementById('aiPlayerPropsList');
+      if (propList) {
+        if (rep.playerProps.length === 0) {
+          propList.innerHTML = '<div class="text-xs text-slate-400 bg-[#090d16] border border-quant-border rounded-xl p-3">Sin jugadores por encima del umbral del 55% en los registros de /fixtures/players.</div>';
+        } else {
+          propList.innerHTML = rep.playerProps.map(function (pp) {
+            return (
+              '<div class="bg-[#090d16] border border-quant-border rounded-xl p-2.5 flex items-center justify-between gap-2">' +
+                '<div class="min-w-0">' +
+                  '<div class="text-xs font-bold text-slate-100 truncate">' + pp.player + '</div>' +
+                  '<div class="text-[11px] text-emerald-300">' + pp.market + ' <span class="text-slate-400 font-mono">(' + pp.avgPer90 + ')</span></div>' +
+                '</div>' +
+                '<div class="text-right tabular-mono shrink-0">' +
+                  '<div class="text-xs font-extrabold text-cyan-400">' + (pp.prob * 100).toFixed(1) + '%</div>' +
+                  '<div class="text-[10px] text-slate-400">Justa @' + pp.fairOdds.toFixed(2) + '</div>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+      }
+
+      // 5. Full Real Bet365 (#8) Table (Zero "Est." rows!)
+      const tbody = document.getElementById('aiMarketsTableBody');
+      if (tbody) {
+        if (rep.allMarkets.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="9" class="py-6 text-center text-xs text-slate-400">' +
+              'API-Football devolvió 0 cuotas activas en <code>/odds?fixture=' + rep.fixture.id + '&bookmaker=8</code> para Bet365 (ID: 8). No se muestran cuotas estimadas.' +
+            '</td></tr>';
+        } else {
+          tbody.innerHTML = rep.allMarkets.map(function (m) {
+            const evSign = m.ev >= 0 ? '+' : '';
+            const evCls = m.ev >= 0.025 ? 'text-emerald-400 font-bold' : (m.ev >= 0 ? 'text-cyan-300' : 'text-rose-400');
+            const srcCls = m.oddsSource === 'Manual'
+              ? 'bg-violet-500/20 text-violet-300 border-violet-500/40'
+              : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+
+            return (
+              '<tr class="hover:bg-slate-800/40">' +
+                '<td class="py-2 pr-2 text-slate-400 text-[11px]">' + m.category + ' <span class="text-slate-600">(#' + m.betId + ')</span></td>' +
+                '<td class="py-2 px-2 font-sans font-semibold text-slate-100">' + m.label + '</td>' +
+                '<td class="py-2 px-2 text-right text-cyan-300 font-bold">' + (m.prob * 100).toFixed(1) + '%</td>' +
+                '<td class="py-2 px-2 text-right text-slate-300">@' + m.fairOdds.toFixed(2) + '</td>' +
+                '<td class="py-2 px-2 text-center">' +
+                  '<input type="number" step="0.01" min="1.01" value="' + m.bookOdds.toFixed(2) + '" data-odd-key="' + m.key + '" class="w-20 bg-[#090d16] border border-slate-700 focus:border-amber-400 rounded-lg px-2 py-1 text-center text-amber-300 font-bold outline-none" />' +
+                '</td>' +
+                '<td class="py-2 px-2 text-center"><span class="px-1.5 py-0.5 rounded border text-[10px] ' + srcCls + '">' + m.oddsSource + '</span></td>' +
+                '<td class="py-2 px-2 text-right ' + evCls + '">' + evSign + (m.ev * 100).toFixed(1) + '%</td>' +
+                '<td class="py-2 px-2 text-center text-slate-300">' + m.alignmentScore + '/100</td>' +
+                '<td class="py-2 pl-2 text-right font-bold ' + (m.stakeEur > 0 ? 'text-emerald-400' : 'text-slate-500') + '">' + m.stakeEur.toFixed(2) + ' €</td>' +
+              '</tr>'
+            );
+          }).join('');
+
+          tbody.querySelectorAll('[data-odd-key]').forEach(function (inp) {
+            inp.addEventListener('change', function () {
+              const key = inp.getAttribute('data-odd-key');
+              const val = parseFloat(inp.value);
+              if (!isNaN(val) && val > 1.01) {
+                appState.customOdds[key] = val;
+                recomputeSimulationAndBot();
+              }
+            });
+          });
+        }
+      }
+    }
+
+    function renderSimulationTab() {
+      const sim = appState.simResult;
+      if (!sim) return;
+      const o = sim.outcomes;
+
+      function fmtOdds(p) {
+        return p > 0.001 ? '@' + (1 / p).toFixed(2) : '—';
+      }
+
+      document.getElementById('probHomeWin').textContent = (o.homeWin * 100).toFixed(2) + '%';
+      document.getElementById('oddsHomeWin').textContent = 'Justa ' + fmtOdds(o.homeWin);
+      document.getElementById('countHomeWin').textContent = o.homeWinCount.toLocaleString('es-ES') + ' / 500.000';
+
+      document.getElementById('probDraw').textContent = (o.draw * 100).toFixed(2) + '%';
+      document.getElementById('oddsDraw').textContent = 'Justa ' + fmtOdds(o.draw);
+      document.getElementById('countDraw').textContent = o.drawCount.toLocaleString('es-ES') + ' / 500.000';
+
+      document.getElementById('probAwayWin').textContent = (o.awayWin * 100).toFixed(2) + '%';
+      document.getElementById('oddsAwayWin').textContent = 'Justa ' + fmtOdds(o.awayWin);
+      document.getElementById('countAwayWin').textContent = o.awayWinCount.toLocaleString('es-ES') + ' / 500.000';
+
+      document.getElementById('probOver25').textContent = (o.over25 * 100).toFixed(2) + '%';
+      document.getElementById('oddsOver25').textContent = 'Justa ' + fmtOdds(o.over25);
+      document.getElementById('countOver25').textContent = o.over25Count.toLocaleString('es-ES') + ' / 500.000';
+
+      document.getElementById('probBtts').textContent = (o.bttsYes * 100).toFixed(2) + '%';
+      document.getElementById('oddsBtts').textContent = 'Justa ' + fmtOdds(o.bttsYes);
+      document.getElementById('countBtts').textContent = o.bttsYesCount.toLocaleString('es-ES') + ' / 500.000';
+
+      const topList = document.getElementById('top10ScorelinesList');
+      const maxProb = sim.top10Scores[0] ? sim.top10Scores[0].prob : 0.15;
+      topList.innerHTML = sim.top10Scores.map(function (sc, idx) {
+        const wPct = Math.max(8, Math.round((sc.prob / maxProb) * 100));
+        return (
+          '<div class="bg-[#090d16] border border-quant-border rounded-xl px-3 py-2 flex items-center gap-3">' +
+            '<span class="w-5 text-[11px] font-mono text-slate-500">#' + (idx + 1) + '</span>' +
+            '<span class="w-14 font-mono font-extrabold text-sm text-white">' + sc.score + '</span>' +
+            '<div class="flex-1 h-2 bg-slate-900 rounded-full overflow-hidden">' +
+              '<div class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400" style="width:' + wPct + '%"></div>' +
+            '</div>' +
+            '<div class="text-right tabular-mono text-xs">' +
+              '<span class="font-bold text-cyan-300">' + (sc.prob * 100).toFixed(2) + '%</span> ' +
+              '<span class="text-[10px] text-slate-400">(' + sc.count.toLocaleString('es-ES') + ')</span>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      updateInteractiveOverUnderUI();
+
+      const tbody = document.getElementById('statsBreakdownTbody');
+      const keys = ['goals', 'shots', 'shotsOnTarget', 'corners', 'fouls', 'cards', 'offsides'];
+      tbody.innerHTML = keys.map(function (k) {
+        const st = sim.metrics[k];
+        return (
+          '<tr class="hover:bg-slate-800/40">' +
+            '<td class="py-2.5 pr-3 font-sans font-semibold text-slate-100">' + METRIC_LABELS[k] + '</td>' +
+            '<td class="py-2.5 px-2 text-right text-cyan-300 font-bold">' + st.homeMean.toFixed(2) + '</td>' +
+            '<td class="py-2.5 px-2 text-right text-rose-300 font-bold">' + st.awayMean.toFixed(2) + '</td>' +
+            '<td class="py-2.5 px-2 text-right text-white font-extrabold">' + st.totalMean.toFixed(2) + '</td>' +
+            '<td class="py-2.5 px-2 text-center text-slate-300">' + st.median + '</td>' +
+            '<td class="py-2.5 px-2 text-center text-amber-300">' + st.p10 + ' – ' + st.p90 + '</td>' +
+            '<td class="py-2.5 pl-2 text-right text-slate-400">±' + st.std.toFixed(2) + '</td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    function updateInteractiveOverUnderUI() {
+      const sim = appState.simResult;
+      if (!sim) return;
+      const res = queryOverUnderFromArrays(sim, appState.ouMetric, appState.ouScope, appState.ouLine);
+      document.getElementById('ouLineBadge').textContent = appState.ouLine.toFixed(1);
+      document.getElementById('ouOverLabel').textContent = 'MÁS DE ' + appState.ouLine.toFixed(1) + ' (OVER)';
+      document.getElementById('ouOverCount').textContent = res.overCount.toLocaleString('es-ES') + ' / 500.000 sims';
+      document.getElementById('ouOverProb').textContent = (res.overProb * 100).toFixed(2) + '%';
+      document.getElementById('ouOverOdds').textContent = res.overProb > 0.001 ? 'Justa @' + (1 / res.overProb).toFixed(2) : '—';
+
+      document.getElementById('ouUnderLabel').textContent = 'MENOS DE ' + appState.ouLine.toFixed(1) + ' (UNDER)';
+      document.getElementById('ouUnderCount').textContent = res.underCount.toLocaleString('es-ES') + ' / 500.000 sims';
+      document.getElementById('ouUnderProb').textContent = (res.underProb * 100).toFixed(2) + '%';
+      document.getElementById('ouUnderOdds').textContent = res.underProb > 0.001 ? 'Justa @' + (1 / res.underProb).toFixed(2) : '—';
+    }
+
+    function computeAggregatedPlayerStats(bundle, lambda) {
+      const list = (bundle && bundle.players) ? bundle.players : [];
+      return list.map(function (p) {
+        const logs = p.logs || [];
+        const w = computeNormalizedDecayWeights(logs.length, lambda);
+        let sumMins = 0;
+        let sumSh = 0;
+        let sumSot = 0;
+        let sumFc = 0;
+        let sumFd = 0;
+        let wTot = 0;
+
+        for (let i = 0; i < logs.length; i++) {
+          const wt = w[i] || 1;
+          const m = logs[i].minutes || 0;
+          sumMins += m * wt;
+          sumSh += (logs[i].shots || 0) * wt;
+          sumSot += (logs[i].shotsOnTarget || 0) * wt;
+          sumFc += (logs[i].foulsCommitted || 0) * wt;
+          sumFd += (logs[i].foulsDrawn || 0) * wt;
+          wTot += wt;
+        }
+
+        const avgMins = wTot > 0 ? sumMins / wTot : 0;
+        const avgSh = wTot > 0 ? sumSh / wTot : 0;
+        const avgSot = wTot > 0 ? sumSot / wTot : 0;
+        const avgFc = wTot > 0 ? sumFc / wTot : 0;
+        const avgFd = wTot > 0 ? sumFd / wTot : 0;
+
+        const scale90 = avgMins > 15 ? 90 / avgMins : 1;
+        const shotsPer90 = avgSh * scale90;
+        const sotPer90 = avgSot * scale90;
+        const foulsCommittedPer90 = avgFc * scale90;
+        const foulsDrawnPer90 = avgFd * scale90;
+
+        const prob1Sot = 1 - Math.exp(-avgSot);
+        const prob2Fouls = 1 - Math.exp(-avgFc) * (1 + avgFc);
+
+        return {
+          id: p.id,
+          name: p.name,
+          side: p.side,
+          teamName: p.teamName,
+          position: p.position,
+          matchesCount: logs.length,
+          avgMins: avgMins,
+          avgSh: avgSh,
+          shotsPer90: shotsPer90,
+          avgSot: avgSot,
+          sotPer90: sotPer90,
+          avgFc: avgFc,
+          foulsCommittedPer90: foulsCommittedPer90,
+          avgFd: avgFd,
+          foulsDrawnPer90: foulsDrawnPer90,
+          prob1Sot: prob1Sot,
+          prob2Fouls: prob2Fouls
+        };
+      });
+    }
+
+    function renderPlayersTab() {
+      const tbody = document.getElementById('playersTableBody');
+      if (!tbody || !appState.rawBundle) return;
+
+      let rows = computeAggregatedPlayerStats(appState.rawBundle, appState.lambda);
+      if (appState.playerTeamFilter !== 'ALL') {
+        rows = rows.filter(function (r) { return r.side === appState.playerTeamFilter; });
+      }
+      const sortKey = appState.playerSortBy;
+      rows.sort(function (a, b) { return (b[sortKey] || 0) - (a[sortKey] || 0); });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="py-6 text-center text-xs text-slate-400">API-Football no devolvió desglose individual en /fixtures/players para estos partidos.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(function (p) {
+        const sideTag = p.side === 'HOME'
+          ? '<span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[10px]">LOC</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px]">VIS</span>';
+        return (
+          '<tr class="hover:bg-slate-800/40">' +
+            '<td class="py-2.5 pr-3 font-sans font-semibold text-slate-100">' + p.name + '</td>' +
+            '<td class="py-2.5 px-2">' + sideTag + '</td>' +
+            '<td class="py-2.5 px-2 text-center text-slate-400">' + p.position + '</td>' +
+            '<td class="py-2.5 px-2 text-right text-slate-300">' + p.matchesCount + 'P · ' + Math.round(p.avgMins) + '\'</td>' +
+            '<td class="py-2.5 px-2 text-right text-cyan-300 font-bold">' + p.avgSh.toFixed(1) + ' / ' + p.shotsPer90.toFixed(2) + '</td>' +
+            '<td class="py-2.5 px-2 text-right text-emerald-300 font-bold">' + p.avgSot.toFixed(1) + ' / ' + p.sotPer90.toFixed(2) + '</td>' +
+            '<td class="py-2.5 px-2 text-right text-amber-300 font-bold">' + p.avgFc.toFixed(1) + ' / ' + p.foulsCommittedPer90.toFixed(2) + '</td>' +
+            '<td class="py-2.5 px-2 text-right text-purple-300 font-bold">' + p.avgFd.toFixed(1) + ' / ' + p.foulsDrawnPer90.toFixed(2) + '</td>' +
+            '<td class="py-2.5 px-2 text-right text-white font-bold">' + (p.prob1Sot * 100).toFixed(1) + '%</td>' +
+            '<td class="py-2.5 pl-2 text-right text-slate-200">' + (p.prob2Fouls * 100).toFixed(1) + '%</td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    function fmtNullableStat(val) {
+      return (val === null || val === undefined) ? '—' : String(val);
+    }
+
+    function renderHistoryTab() {
+      const bundle = appState.rawBundle;
+      const sim = appState.simResult;
+      const fixture = appState.fixtures.find(function (f) { return f.id === appState.activeFixtureId; });
+      if (!bundle || !sim || !fixture) return;
+
+      const hRows = bundle.homeLast10 || [];
+      const aRows = bundle.awayLast10 || [];
+      const h2h = bundle.h2hLast5 || [];
+
+      document.getElementById('last10HomeTitle').textContent = 'Últimos ' + hRows.length + ' Reales — ' + fixture.homeTeam.name + ' (Local)';
+      document.getElementById('last10AwayTitle').textContent = 'Últimos ' + aRows.length + ' Reales — ' + fixture.awayTeam.name + ' (Visitante)';
+
+      function buildSummaryCard(title, rows, weights, accentCls) {
+        const gfRaw = simpleAverage(rows, 'goalsFor');
+        const gfDec = weightedAverage(rows, 'goalsFor', weights);
+        const corDec = weightedAverage(rows, 'cornersFor', weights);
+        const crdDec = weightedAverage(rows, 'cardsFor', weights);
+        const o25Pct = rows.length > 0 ? (rows.filter(function (r) { return (r.goalsFor + r.goalsAgainst) >= 3; }).length / rows.length) * 100 : 0;
+        const bttsPct = rows.length > 0 ? (rows.filter(function (r) { return r.goalsFor >= 1 && r.goalsAgainst >= 1; }).length / rows.length) * 100 : 0;
+
+        return (
+          '<div class="bg-[#090d16] border border-quant-border rounded-xl p-3.5 space-y-2">' +
+            '<div class="text-xs font-extrabold ' + accentCls + '">' + title + '</div>' +
+            '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular-mono">' +
+              '<div><span class="text-[10px] text-slate-400 block">Goles (Bruto/λ)</span><span class="text-white font-bold">' + gfRaw.toFixed(2) + ' / ' + gfDec.toFixed(2) + '</span></div>' +
+              '<div><span class="text-[10px] text-slate-400 block">Over 2.5 (' + rows.length + 'P)</span><span class="text-cyan-400 font-bold">' + o25Pct.toFixed(0) + '%</span></div>' +
+              '<div><span class="text-[10px] text-slate-400 block">BTTS Sí (' + rows.length + 'P)</span><span class="text-purple-400 font-bold">' + bttsPct.toFixed(0) + '%</span></div>' +
+              '<div><span class="text-[10px] text-slate-400 block">Córn / Tarj (λ)</span><span class="text-amber-300 font-bold">' + corDec.toFixed(1) + ' / ' + crdDec.toFixed(1) + '</span></div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      document.getElementById('last10SummaryGrid').innerHTML =
+        buildSummaryCard(fixture.homeTeam.name + ' · Patrones Reales', hRows, sim.wH, 'text-cyan-300') +
+        buildSummaryCard(fixture.awayTeam.name + ' · Patrones Reales', aRows, sim.wA, 'text-rose-300');
+
+      function renderLast10Rows(rows, weights, weightColor) {
+        return rows.map(function (r, idx) {
+          const resColor = r.goalsFor > r.goalsAgainst ? 'text-emerald-400' : (r.goalsFor === r.goalsAgainst ? 'text-amber-300' : 'text-rose-400');
+          const wPct = ((weights[idx] || 0) * 100).toFixed(1) + '%';
+          return (
+            '<tr class="hover:bg-slate-800/40">' +
+              '<td class="py-1.5 pr-1 text-slate-400">' + r.date + '</td>' +
+              '<td class="py-1.5 px-1 font-sans text-slate-200 truncate max-w-[115px]">' + r.opponent + '</td>' +
+              '<td class="py-1.5 px-1 text-center font-bold ' + resColor + '">' + r.goalsFor + '-' + r.goalsAgainst + '</td>' +
+              '<td class="py-1.5 px-1 text-center">' + fmtNullableStat(r.shotsFor) + '</td>' +
+              '<td class="py-1.5 px-1 text-center">' + fmtNullableStat(r.sotFor) + '</td>' +
+              '<td class="py-1.5 px-1 text-center">' + fmtNullableStat(r.cornersFor) + '</td>' +
+              '<td class="py-1.5 px-1 text-center">' + fmtNullableStat(r.foulsFor) + '</td>' +
+              '<td class="py-1.5 px-1 text-center">' + fmtNullableStat(r.cardsFor) + '</td>' +
+              '<td class="py-1.5 px-1 text-center">' + fmtNullableStat(r.offsidesFor) + '</td>' +
+              '<td class="py-1.5 pl-1 text-right font-bold ' + weightColor + '">' + wPct + '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      document.getElementById('last10HomeTbody').innerHTML = renderLast10Rows(hRows, sim.wH, 'text-cyan-400');
+      document.getElementById('last10AwayTbody').innerHTML = renderLast10Rows(aRows, sim.wA, 'text-rose-400');
+
+      const h2hGoalsAvg = h2h.length > 0 ? h2h.reduce(function (acc, m) { return acc + m.homeGoals + m.awayGoals; }, 0) / h2h.length : 0;
+      const h2hCorAvg = simpleAverage(h2h, 'corners');
+      const h2hCrdAvg = simpleAverage(h2h, 'cards');
+      const h2hFoulAvg = simpleAverage(h2h, 'fouls');
+
+      document.getElementById('h2hSummaryBlock').innerHTML =
+        '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-mono">' +
+          '<div><span class="text-[10px] text-slate-400 block">Media Goles H2H</span><span class="text-white font-extrabold">' + h2hGoalsAvg.toFixed(2) + ' goles/P</span></div>' +
+          '<div><span class="text-[10px] text-slate-400 block">Media Córners H2H</span><span class="text-cyan-400 font-extrabold">' + h2hCorAvg.toFixed(1) + ' córners/P</span></div>' +
+          '<div><span class="text-[10px] text-slate-400 block">Media Faltas H2H</span><span class="text-amber-300 font-extrabold">' + h2hFoulAvg.toFixed(1) + ' faltas/P</span></div>' +
+          '<div><span class="text-[10px] text-slate-400 block">Media Tarjetas H2H</span><span class="text-rose-400 font-extrabold">' + h2hCrdAvg.toFixed(1) + ' tarjetas/P</span></div>' +
+        '</div>';
+
+      if (h2h.length === 0) {
+        document.getElementById('h2hTableBody').innerHTML = '<tr><td colspan="10" class="py-4 text-center text-xs text-slate-400">Sin enfrentamientos H2H recientes en /fixtures/headtohead.</td></tr>';
+      } else {
+        document.getElementById('h2hTableBody').innerHTML = h2h.map(function (m) {
+          return (
+            '<tr class="hover:bg-slate-800/40">' +
+              '<td class="py-2 pr-2 text-slate-400">' + m.date + '</td>' +
+              '<td class="py-2 px-2 font-sans font-semibold text-slate-200">' + m.homeName + '</td>' +
+              '<td class="py-2 px-2 text-center font-extrabold text-amber-300">' + m.homeGoals + ' - ' + m.awayGoals + '</td>' +
+              '<td class="py-2 px-2 font-sans font-semibold text-slate-200">' + m.awayName + '</td>' +
+              '<td class="py-2 px-2 text-center">' + fmtNullableStat(m.shots) + '</td>' +
+              '<td class="py-2 px-2 text-center">' + fmtNullableStat(m.shotsOnTarget) + '</td>' +
+              '<td class="py-2 px-2 text-center">' + fmtNullableStat(m.corners) + '</td>' +
+              '<td class="py-2 px-2 text-center">' + fmtNullableStat(m.fouls) + '</td>' +
+              '<td class="py-2 px-2 text-center">' + fmtNullableStat(m.cards) + '</td>' +
+              '<td class="py-2 pl-2 text-center">' + fmtNullableStat(m.offsides) + '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+    }
+
+    function renderRadarModal() {
+      const reports = Object.values(appState.radarReports).filter(function (r) {
+        return r && r.topPick;
+      });
+      reports.sort(function (a, b) {
+        return b.topPick.compositeScore - a.topPick.compositeScore;
+      });
+
+      document.getElementById('radarTotalAnalyzed').textContent = String(reports.length);
+
+      const parlayCard = document.getElementById('smartParlayCard');
+      const legs = reports.filter(function (r) {
+        return r.topPick.prob >= 0.52 && r.topPick.ev > 0;
+      }).slice(0, 3);
+
+      if (legs.length >= 2) {
+        let combOdds = 1;
+        let combProb = 1;
+        legs.forEach(function (l) {
+          combOdds *= l.topPick.bookOdds;
+          combProb *= l.topPick.prob;
+        });
+        const combEv = (combProb * combOdds) - 1;
+        parlayCard.innerHTML =
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+            '<div>' +
+              '<span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-[10px] font-bold">COMBINADA INTELIGENTE EV+ · BET365 (#8)</span>' +
+              '<h4 class="text-sm font-extrabold text-white mt-1">Ticket Combinado Óptimo (' + legs.length + ' Selecciones Reales)</h4>' +
+            '</div>' +
+            '<div class="text-right tabular-mono">' +
+              '<div class="text-lg font-extrabold text-amber-300">Cuota Total @' + combOdds.toFixed(2) + '</div>' +
+              '<div class="text-xs text-emerald-400">Prob. Conjunta: ' + (combProb * 100).toFixed(1) + '% · EV: ' + (combEv >= 0 ? '+' : '') + (combEv * 100).toFixed(1) + '%</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">' +
+            legs.map(function (l) {
+              return (
+                '<div class="bg-[#090d16]/90 border border-quant-border rounded-xl p-2.5 text-xs">' +
+                  '<div class="text-[10px] text-slate-400 truncate">' + l.fixture.homeTeam.name + ' vs ' + l.fixture.awayTeam.name + '</div>' +
+                  '<div class="font-bold text-white mt-0.5">' + l.topPick.label + '</div>' +
+                  '<div class="flex items-center justify-between font-mono text-[11px] mt-1">' +
+                    '<span class="text-cyan-400">' + (l.topPick.prob * 100).toFixed(1) + '%</span>' +
+                    '<span class="text-amber-300">@' + l.topPick.bookOdds.toFixed(2) + '</span>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>';
+      } else {
+        parlayCard.innerHTML =
+          '<div class="text-xs text-slate-300">Pulsa <strong>"🤖 Escanear Todos Ahora"</strong> para evaluar todos los partidos reales de la jornada con cuotas de Bet365 (#8) y construir la Combinada Inteligente EV+.</div>';
+      }
+
+      const tbody = document.getElementById('radarTableBody');
+      if (reports.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-5 text-center text-xs text-slate-400">Sin partidos con cuotas Bet365 (#8) escaneados todavía.</td></tr>';
+      } else {
+        tbody.innerHTML = reports.map(function (r, idx) {
+          const tp = r.topPick;
+          const evSign = tp.ev >= 0 ? '+' : '';
+          return (
+            '<tr class="hover:bg-slate-800/40">' +
+              '<td class="py-2 pr-2 text-slate-400">#' + (idx + 1) + '</td>' +
+              '<td class="py-2 px-2 font-sans font-bold text-slate-100">' + r.fixture.homeTeam.name + ' vs ' + r.fixture.awayTeam.name + '</td>' +
+              '<td class="py-2 px-2 font-sans text-violet-300 font-semibold">' + tp.label + '</td>' +
+              '<td class="py-2 px-2 text-right text-cyan-300 font-bold">' + (tp.prob * 100).toFixed(1) + '%</td>' +
+              '<td class="py-2 px-2 text-right text-amber-300 font-bold">@' + tp.bookOdds.toFixed(2) + '</td>' +
+              '<td class="py-2 px-2 text-right ' + (tp.ev >= 0 ? 'text-emerald-400' : 'text-rose-400') + ' font-bold">' + evSign + (tp.ev * 100).toFixed(1) + '%</td>' +
+              '<td class="py-2 px-2 text-right text-white font-bold">' + tp.stakeEur.toFixed(2) + ' €</td>' +
+              '<td class="py-2 pl-2 text-right">' +
+                '<button type="button" data-radar-open="' + r.fixture.id + '" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold">Ver Partido</button>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        tbody.querySelectorAll('[data-radar-open]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const fid = Number(btn.getAttribute('data-radar-open'));
+            document.getElementById('radarModal').classList.add('hidden');
+            selectAndAnalyzeFixture(fid);
+          });
+        });
+      }
+    }
+
+    function renderServerAuditModal() {
+      const body = document.getElementById('serverAuditBody');
+      if (!body) return;
+
+      const connBlock = appState.apiConnectionState === 'connected' && appState.apiAccountInfo
+        ? '<div class="bg-emerald-950/35 border border-emerald-500/40 rounded-xl p-3.5 space-y-1">' +
+            '<div class="text-emerald-300 font-bold text-sm">🟢 CONEXIÓN API-FOOTBALL V3 VERIFICADA (HTTP 200 OK)</div>' +
+            '<div>Servidor Endpoint: <span class="text-white">' + API_BASE_URL + '</span></div>' +
+            '<div>Clave Activa (enmascarada): <span class="text-cyan-300">' + appState.apiKey.slice(0, 4) + '••••••••••••••••••••••••' + appState.apiKey.slice(-4) + '</span></div>' +
+            '<div>Titular / Plan: <span class="text-white">' + appState.apiAccountInfo.owner + ' · Plan ' + appState.apiAccountInfo.plan + '</span></div>' +
+            '<div>Cuota Diaria Real: <span class="text-emerald-300">' + appState.apiAccountInfo.remaining.toLocaleString('es-ES') + ' restantes de ' + appState.apiAccountInfo.limitDay.toLocaleString('es-ES') + '</span></div>' +
+          '</div>'
+        : '<div class="bg-rose-950/35 border border-rose-500/40 rounded-xl p-3.5 space-y-1">' +
+            '<div class="text-rose-300 font-bold text-sm">🔴 CONEXIÓN NO VERIFICADA O CON ERROR</div>' +
+            '<div>Detalle: ' + (appState.apiLastError || 'Pulsa "Verificar Cuota (/status)" para validar la clave API.') + '</div>' +
+          '</div>';
+
+      const bundle = appState.rawBundle;
+      let dataBlock = '';
+      if (bundle && bundle.serverAudit) {
+        const au = bundle.serverAudit;
+        const rawBetsPreview = JSON.stringify(au.bet365RawBets || [], null, 2);
+        dataBlock =
+          '<div class="bg-[#090d16] border border-cyan-500/40 rounded-xl p-3.5 space-y-2">' +
+            '<div class="text-cyan-300 font-bold text-sm">🛡️ CERTIFICADO DE TRAZABILIDAD DEL PARTIDO ACTIVO</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">' +
+              '<div>ID Oficial Partido (API-Sports): <strong class="text-white">#' + au.fixtureId + '</strong></div>' +
+              '<div>Hora Descarga Servidor: <strong class="text-emerald-300">' + au.fetchedAt + ' (HTTP ' + au.httpStatus + ')</strong></div>' +
+              '<div>ID Equipo Local: <strong class="text-cyan-300">#' + au.homeTeamId + '</strong> (' + au.homeLast10Count + ' partidos reales)</div>' +
+              '<div>ID Equipo Visitante: <strong class="text-rose-300">#' + au.awayTeamId + '</strong> (' + au.awayLast10Count + ' partidos reales)</div>' +
+              '<div>Enfrentamientos H2H Reales: <strong class="text-amber-300">' + au.h2hCount + ' partidos</strong></div>' +
+              '<div>Bajas Médicas (/injuries): <strong class="text-white">' + au.injuriesCount + ' registros</strong></div>' +
+              '<div>Jugadores (/fixtures/players): <strong class="text-white">' + au.playersCount + ' futbolistas</strong></div>' +
+              '<div>Categorías Bet365 (/odds?bookmaker=8): <strong class="text-emerald-300">' + au.oddsMarketsCount + ' mercados</strong></div>' +
+            '</div>' +
+            '<div class="pt-2 border-t border-slate-800 text-[10px] text-slate-400 space-y-1">' +
+              '<div>IDs Fixtures Reales Local: <span class="text-slate-200">' + (au.homeLast10FixtureIds.join(', ') || 'N/A') + '</span></div>' +
+              '<div>IDs Fixtures Reales Visitante: <span class="text-slate-200">' + (au.awayLast10FixtureIds.join(', ') || 'N/A') + '</span></div>' +
+            '</div>' +
+            '<div class="pt-2 border-t border-slate-800">' +
+              '<div class="text-[11px] font-bold text-amber-300 mb-1">JSON Crudo Devuelto por API-Football para Bet365 (ID: 8):</div>' +
+              '<pre class="bg-[#05080f] border border-slate-800 rounded-lg p-2.5 max-h-56 overflow-y-auto text-[10px] text-emerald-300 whitespace-pre-wrap">' + rawBetsPreview + '</pre>' +
+            '</div>' +
+          '</div>';
+      } else {
+        dataBlock =
+          '<div class="bg-cyan-950/30 border border-cyan-500/40 rounded-xl p-3.5 text-slate-300">' +
+            'Selecciona un partido de la lista para inspeccionar su certificado y su respuesta JSON cruda de API-Football.' +
+          '</div>';
+      }
+
+      body.innerHTML = connBlock + dataBlock;
+    }
+
+    // ============================================================================
+    // 11. EVENT LISTENERS & AUTOMATIC LIVE SERVER INITIALIZATION
+    // ============================================================================
+    function initEventListeners() {
+      loadCacheFromStorage();
+      updateTelemetryUI();
+
+      const apiInput = document.getElementById('apiKeyInput');
+      if (apiInput) apiInput.value = appState.apiKey;
+
+      const datePicker = document.getElementById('datePicker');
+      if (datePicker) datePicker.value = appState.selectedDate;
+
+      let keyDebounceTimer = null;
+      apiInput.addEventListener('input', function () {
+        appState.apiKey = apiInput.value.trim();
+        try { localStorage.setItem('quantbet_api_key', appState.apiKey); } catch (e) {}
+        clearTimeout(keyDebounceTimer);
+        keyDebounceTimer = setTimeout(function () {
+          verifyApiQuotaStatus(true);
+        }, 700);
+      });
+
+      document.getElementById('btnOpenServerAudit').addEventListener('click', function () {
+        renderServerAuditModal();
+        document.getElementById('serverAuditModal').classList.remove('hidden');
+      });
+
+      document.getElementById('btnCloseServerAudit').addEventListener('click', function () {
+        document.getElementById('serverAuditModal').classList.add('hidden');
+      });
+
+      document.getElementById('toggleApiKeyVis').addEventListener('click', function () {
+        apiInput.type = apiInput.type === 'password' ? 'text' : 'password';
+      });
+
+      document.getElementById('btnCopyApiKey').addEventListener('click', function () {
+        copyTextToClipboard(appState.apiKey, 'Clave API copiada al portapapeles.');
+      });
+
+      document.getElementById('btnClearApiKey').addEventListener('click', function () {
+        appState.apiKey = '';
+        apiInput.value = '';
+        try { localStorage.removeItem('quantbet_api_key'); } catch (e) {}
+        verifyApiQuotaStatus(true);
+        showToast('Clave API borrada.', 'info');
+      });
+
+      document.getElementById('ratePlanSelect').addEventListener('change', function (e) {
+        appState.ratePlan = e.target.value;
+      });
+
+      document.getElementById('btnCheckStatus').addEventListener('click', function () {
+        verifyApiQuotaStatus(false);
+      });
+
+      document.getElementById('btnClearCache').addEventListener('click', function () {
+        appState.cache.clear();
+        try { localStorage.removeItem('quantbet_raw_cache_v3'); } catch (e) {}
+        updateTelemetryUI();
+        showToast('Caché local limpiada.', 'info');
+      });
+
+      document.getElementById('btnLoadRealApi').addEventListener('click', function () {
+        loadLiveFixturesFromApi();
+      });
+
+      document.getElementById('toggleApiDrawerBtn').addEventListener('click', function () {
+        document.getElementById('apiLogDrawer').classList.toggle('hidden');
+      });
+
+      document.getElementById('btnClearLog').addEventListener('click', function () {
+        document.getElementById('apiLogOutput').innerHTML = '';
+      });
+
+      function onDateOrLeagueChanged() {
+        appState.radarReports = {};
+        loadLiveFixturesFromApi();
+      }
+
+      document.getElementById('leagueSelect').addEventListener('change', function (e) {
+        appState.leagueId = Number(e.target.value);
+        onDateOrLeagueChanged();
+      });
+
+      document.getElementById('seasonSelect').addEventListener('change', function (e) {
+        appState.season = Number(e.target.value);
+        onDateOrLeagueChanged();
+      });
+
+      datePicker.addEventListener('change', function () {
+        appState.selectedDate = datePicker.value;
+        appState.queryMode = 'date';
+        appState.weekendSubDate = 'ALL';
+        onDateOrLeagueChanged();
+      });
+
+      document.getElementById('btnPrevDay').addEventListener('click', function () {
+        appState.selectedDate = shiftDateStr(appState.selectedDate, -1);
+        datePicker.value = appState.selectedDate;
+        appState.queryMode = 'date';
+        appState.weekendSubDate = 'ALL';
+        onDateOrLeagueChanged();
+      });
+
+      document.getElementById('btnNextDay').addEventListener('click', function () {
+        appState.selectedDate = shiftDateStr(appState.selectedDate, 1);
+        datePicker.value = appState.selectedDate;
+        appState.queryMode = 'date';
+        appState.weekendSubDate = 'ALL';
+        onDateOrLeagueChanged();
+      });
+
+      document.getElementById('btnToday').addEventListener('click', function () {
+        const todayIso = new Date().toISOString().slice(0, 10);
+        appState.selectedDate = todayIso;
+        datePicker.value = todayIso;
+        appState.queryMode = 'date';
+        appState.weekendSubDate = 'ALL';
+        onDateOrLeagueChanged();
+      });
+
+      document.getElementById('btnWeekend').addEventListener('click', function () {
+        appState.queryMode = appState.queryMode === 'weekend' ? 'date' : 'weekend';
+        appState.weekendSubDate = 'ALL';
+        onDateOrLeagueChanged();
+      });
+
+      document.getElementById('btnNext10Fixtures').addEventListener('click', function () {
+        appState.queryMode = 'next10';
+        appState.weekendSubDate = 'ALL';
+        onDateOrLeagueChanged();
+      });
+
+      // Lambda Slider & Injury Master Toggle
+      document.getElementById('lambdaSlider').addEventListener('input', function (e) {
+        appState.lambda = parseFloat(e.target.value);
+        recomputeSimulationAndBot();
+      });
+
+      document.getElementById('injuryMasterToggle').addEventListener('change', function (e) {
+        appState.injuryWeightingOn = e.target.checked;
+        recomputeSimulationAndBot();
+      });
+
+      document.getElementById('btnResimulate').addEventListener('click', function () {
+        recomputeSimulationAndBot();
+        showToast('500.000 simulaciones y análisis del Bot IA recalculados.', 'success');
+      });
+
+      // Main Tabs Switching
+      document.querySelectorAll('.main-tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.getAttribute('data-tab');
+          appState.activeTab = target;
+          document.querySelectorAll('.main-tab-btn').forEach(function (b) {
+            const active = b.getAttribute('data-tab') === target;
+            b.className = active
+              ? 'main-tab-btn px-4 py-2 rounded-xl text-xs font-extrabold bg-violet-600 text-white shadow-md shadow-violet-500/25 transition'
+              : 'main-tab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-[#090d16] hover:bg-slate-800 text-slate-300 border border-quant-border transition';
+          });
+          document.querySelectorAll('.tab-panel').forEach(function (panel) {
+            if (panel.id === 'tab-' + target) panel.classList.remove('hidden');
+            else panel.classList.add('hidden');
+          });
+        });
+      });
+
+      // Bankroll & Kelly Risk Controls
+      document.getElementById('bankrollInput').addEventListener('change', function (e) {
+        const val = parseFloat(e.target.value);
+        if (!isNaN(val) && val >= 10) {
+          appState.bankroll = val;
+          recomputeSimulationAndBot();
+        }
+      });
+
+      document.getElementById('riskProfileSelect').addEventListener('change', function (e) {
+        appState.riskProfile = e.target.value;
+        recomputeSimulationAndBot();
+      });
+
+      // Interactive Over/Under Controls
+      const ouMetricSelect = document.getElementById('ouMetricSelect');
+      const ouScopeSelect = document.getElementById('ouScopeSelect');
+      const ouLineSlider = document.getElementById('ouLineSlider');
+
+      function syncOuSliderBounds() {
+        const cfg = METRIC_DEFAULT_LINES[appState.ouMetric] || METRIC_DEFAULT_LINES.corners;
+        ouLineSlider.max = String(cfg.max);
+        appState.ouLine = cfg[appState.ouScope] || 2.5;
+        ouLineSlider.value = String(appState.ouLine);
+        updateInteractiveOverUnderUI();
+      }
+
+      ouMetricSelect.addEventListener('change', function () {
+        appState.ouMetric = ouMetricSelect.value;
+        syncOuSliderBounds();
+      });
+
+      ouScopeSelect.addEventListener('change', function () {
+        appState.ouScope = ouScopeSelect.value;
+        syncOuSliderBounds();
+      });
+
+      ouLineSlider.addEventListener('input', function () {
+        appState.ouLine = parseFloat(ouLineSlider.value);
+        updateInteractiveOverUnderUI();
+      });
+
+      // Players Filter & Sort
+      document.querySelectorAll('.player-team-filter').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          appState.playerTeamFilter = btn.getAttribute('data-player-team');
+          document.querySelectorAll('.player-team-filter').forEach(function (b) {
+            const active = b.getAttribute('data-player-team') === appState.playerTeamFilter;
+            b.className = active
+              ? 'player-team-filter px-3 py-1 rounded-lg bg-cyan-500 text-slate-950 font-bold transition'
+              : 'player-team-filter px-3 py-1 rounded-lg text-slate-300 hover:text-white transition';
+          });
+          renderPlayersTab();
+        });
+      });
+
+      document.getElementById('playerSortSelect').addEventListener('change', function (e) {
+        appState.playerSortBy = e.target.value;
+        renderPlayersTab();
+      });
+
+      // Matchday Radar Modal Controls
+      document.getElementById('btnOpenRadarModal').addEventListener('click', function () {
+        renderRadarModal();
+        document.getElementById('radarModal').classList.remove('hidden');
+      });
+
+      document.getElementById('btnCloseRadarModal').addEventListener('click', function () {
+        document.getElementById('radarModal').classList.add('hidden');
+      });
+
+      document.getElementById('btnScanAllMatchday').addEventListener('click', function () {
+        scanAllMatchdayWithAiBot(true);
+      });
+
+      document.getElementById('btnScanInsideRadar').addEventListener('click', function () {
+        scanAllMatchdayWithAiBot(true);
+      });
+
+      document.getElementById('btnCopyRadarSummary').addEventListener('click', function () {
+        const reps = Object.values(appState.radarReports).filter(function (r) { return r && r.topPick; });
+        if (reps.length === 0) {
+          showToast('No hay partidos con cuotas Bet365 escaneados aún.', 'warn');
+          return;
+        }
+        const lines = reps.map(function (r, idx) {
+          return (idx + 1) + '. ' + r.fixture.homeTeam.name + ' vs ' + r.fixture.awayTeam.name + ' -> ' + r.topPick.label + ' @' + r.topPick.bookOdds.toFixed(2) + ' (Bet365 #8 | Prob: ' + (r.topPick.prob * 100).toFixed(1) + '% | Stake: ' + r.topPick.stakeEur.toFixed(2) + '€)';
+        });
+        copyTextToClipboard('🏆 RADAR BOT IA QUANTBET (BET365 #8):' + LINE_BREAK + lines.join(LINE_BREAK), 'Resumen de jornada copiado.');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', async function () {
+      initEventListeners();
+      const connected = await verifyApiQuotaStatus(true);
+      if (connected) {
+        await loadLiveFixturesFromApi();
+      }
+    });
+  </script>
+</body>
+</html>
