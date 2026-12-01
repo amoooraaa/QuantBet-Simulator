@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>QuantBet LAB SIMULATOR v3 — 1M Monte Carlo, Squad Tier, Bet365 & Cesta Combinada</title>
+<title>QuantBet LAB SIMULATOR v3 — 1M Monte Carlo, Squad Tier, The Odds API (Bet365) & Cesta Combinada</title>
 <style>
   :root {
     --bg: #080c14;
@@ -422,6 +422,93 @@
     color: #04130d;
     border-color: var(--accent);
   }
+  .main-nav-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .main-nav-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .nav-main-btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 9px 15px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 13px;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .nav-main-btn:hover {
+    color: var(--text);
+    border-color: var(--accent2);
+  }
+  .nav-main-btn.active {
+    background: linear-gradient(135deg, var(--accent2), #1d4ed8);
+    color: #fff;
+    border-color: #60a5fa;
+    box-shadow: 0 2px 10px rgba(59, 130, 246, 0.25);
+  }
+  .main-layout-two-col {
+    display: grid;
+    grid-template-columns: 1fr 345px;
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 1180px) {
+    .main-layout-two-col { grid-template-columns: 1fr; }
+  }
+  .search-layout-grid {
+    display: grid;
+    grid-template-columns: 310px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .search-layout-grid { grid-template-columns: 1fr; }
+  }
+  .config-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 14px;
+  }
+  .batch-header-box {
+    background: linear-gradient(135deg, rgba(59,130,246,0.14), rgba(16,185,129,0.10));
+    border: 1px solid rgba(59,130,246,0.45);
+    border-radius: 10px;
+    padding: 13px;
+    margin-bottom: 12px;
+  }
+  .switch-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 6px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0;
+    text-transform: none;
+    letter-spacing: 0;
+  }
 </style>
 </head>
 <body>
@@ -432,219 +519,299 @@
     <span id="quotaInfo" style="color:var(--muted);">Conectando con servidor...</span>
   </div>
   <div class="row-inline" style="flex-wrap:wrap;">
+    <span id="oddsApiStatusBadge" class="badge blue">🎲 The Odds API: Listo (2 créd./liga)</span>
     <span id="simPerfBadge" class="badge purple">⚡ Motor 1.000.000 Simulaciones Listo</span>
-    <span id="oddsSourceBadge" class="badge blue">🎲 Cuotas: Solo Bet365 #8 Reales (0 Estimadas)</span>
-    <span id="dataOriginBadge" class="badge warn">⚠️ Sin partido analizado aún</span>
+    <span id="dataOriginBadge" class="badge warn">⚠️ Sin simular aún</span>
     <button class="btn btn-sm" onclick="openAuditModal()">🔍 Auditar Servidor</button>
   </div>
 </div>
 
 <div class="container">
-  <div class="header-card">
-    <div class="title-row">
-      <h1>
-        ⚡ QuantBet LAB SIMULATOR <span style="color:var(--accent);">v3</span>
-        <span class="badge purple" style="font-size:11px;">1.000.000 SIMULACIONES / REQUEST</span>
-        <span class="badge blue" style="font-size:11px;">PONDERACIÓN PLANTILLA</span>
-        <span class="badge" style="font-size:11px;">TOP REALISTA + CESTA BET365</span>
-      </h1>
-      <div class="row-inline" style="flex-wrap:wrap;">
-        <span style="font-size:11.5px;color:var(--muted);">39 Ligas y Copas Nacionales · Datos Brutos Reales</span>
+  <!-- MENÚ PRINCIPAL INICIAL -->
+  <div class="main-nav-bar">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <strong style="font-size:16px;letter-spacing:-0.02em;">⚡ QuantBet <span style="color:var(--accent);">v3</span></strong>
+      <div class="main-nav-buttons">
+        <button class="nav-main-btn active" id="navBtnAllDay" onclick="switchMainSection('secAllDay', this)">🌍 Todos los Partidos del Día</button>
+        <button class="nav-main-btn" id="navBtnSearch" onclick="switchMainSection('secSearch', this)">🔍 Búsqueda General & Detalle</button>
+        <button class="nav-main-btn" id="navBtnConfig" onclick="switchMainSection('secConfig', this)">⚙️ Configuración (APIs & Sims)</button>
       </div>
     </div>
 
-    <div class="controls-grid">
-      <div>
-        <label>Clave API-Football v3 (Stats / H2H / Bajas / Tabla / Bet365)</label>
-        <div class="row-inline">
-          <input type="password" id="apiKeyInput" value="fee0fdb06a92e459511d41ba7f72b60a" />
-          <button class="btn btn-sm" onclick="toggleKeyVis('apiKeyInput')" title="Mostrar/Ocultar clave">👁️</button>
-          <button class="btn btn-blue btn-sm" onclick="verifyApiKey()">Verificar</button>
-        </div>
-      </div>
-
-      <div>
-        <label>Filtrar Liga / Copa</label>
-        <input type="text" id="leagueSearchInput" placeholder="Buscar: Copa del Rey, Escocia, Polonia, Grecia..." oninput="filterLeaguesDropdown()" />
-      </div>
-
-      <div>
-        <label>Competición (39 Ligas y Copas)</label>
-        <select id="leagueSelect" onchange="onFilterChange()"></select>
-      </div>
-
-      <div>
-        <label>Fecha / Jornada</label>
-        <div class="row-inline">
-          <button class="btn btn-sm" onclick="shiftDate(-1)" title="Día anterior">◀</button>
-          <input type="date" id="dateInput" onchange="onFilterChange()" />
-          <button class="btn btn-sm" onclick="shiftDate(1)" title="Día siguiente">▶</button>
-        </div>
-      </div>
-
-      <div>
-        <label>Temporada & Descarga</label>
-        <div class="row-inline">
-          <select id="seasonSelect" style="width:88px;">
-            <option value="2026" selected>2026</option>
-            <option value="2025">2025</option>
-          </select>
-          <button class="btn btn-primary" style="flex:1;" onclick="loadFixturesForDate()">📡 Cargar Partidos</button>
-        </div>
-      </div>
+    <div class="row-inline" style="flex-wrap:wrap;">
+      <span style="font-size:11.5px;color:var(--muted);">Fecha Jornada:</span>
+      <button class="btn btn-sm" onclick="shiftDate(-1)" title="Día anterior">◀</button>
+      <input type="date" id="dateInput" onchange="onGlobalDateChange()" style="width:142px;" />
+      <button class="btn btn-sm" onclick="shiftDate(1)" title="Día siguiente">▶</button>
     </div>
-
-    <div id="progressWrap" class="progress-wrap">
-      <div id="progressBar" class="progress-bar"></div>
-    </div>
-    <div id="statusLog" style="font-size:12px;color:var(--muted);margin-top:6px;">Inicializando QuantBet LAB SIMULATOR v3...</div>
   </div>
 
-  <div class="workspace-grid">
-    <!-- COLUMNA IZQUIERDA: PARTIDOS DEL DÍA Y PARÁMETROS DEL MODELO -->
+  <div id="statusLog" style="font-size:12px;color:var(--muted);margin-bottom:10px;padding:0 4px;">Inicializando QuantBet LAB SIMULATOR v3...</div>
+
+  <div class="main-layout-two-col">
+    <!-- ÁREA DINÁMICA SEGÚN MENÚ PRINCIPAL -->
     <div>
-      <div class="card">
-        <div class="title-row" style="margin-bottom:8px;">
-          <strong style="font-size:13.5px;">📅 Partidos del Día</strong>
-          <button class="btn btn-sm btn-purple" onclick="autoFillBasketWithSafeTop()">🤖 Auto-Combinada TOP</button>
+      <!-- VISTA 1 (INICIAL): TODOS LOS PARTIDOS DEL DÍA -->
+      <div id="secAllDay" class="main-section">
+        <div class="card">
+          <div class="batch-header-box">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+              <div>
+                <strong style="font-size:15.5px;color:#fff;">🌍 Todos los Partidos del Día · Descarga y Simulación Masiva</strong>
+                <div style="font-size:12px;color:var(--muted);margin-top:3px;">
+                  Descarga todos los datos brutos reales de la jornada y ejecuta <strong id="batchSimCountLabel">1.000.000</strong> simulaciones por partido de forma simultánea.
+                </div>
+              </div>
+              <div class="row-inline" style="flex-wrap:wrap;">
+                <label class="switch-label">
+                  <input type="checkbox" id="onlyMainLeaguesToggle" checked onchange="loadAllDayFixturesList()" />
+                  <span>⭐ Solo Ligas Principales</span>
+                </label>
+                <button class="btn btn-blue btn-sm" onclick="loadAllDayFixturesList()">🔄 Actualizar Lista</button>
+                <button class="btn btn-primary" id="btnBatchSimulateAll" onclick="downloadAndSimulateAllDayMatches()">⚡ Descargar Datos & Simular TODOS</button>
+                <button class="btn btn-purple" id="btnBatchAddAllToBasket" onclick="addAllDayRecommendedToBasket()" style="display:none;">🛒 Añadir TODAS las Recomendadas a Cesta</button>
+              </div>
+            </div>
+            <div id="batchProgressWrap" class="progress-wrap" style="margin-top:6px;">
+              <div id="batchProgressBar" class="progress-bar"></div>
+            </div>
+            <div id="batchStatusText" style="font-size:12px;color:#93c5fd;margin-top:6px;">
+              Cargando cartelera del día...
+            </div>
+          </div>
+          <div id="allDayMatchesContainer"></div>
         </div>
-        <div id="fixturesList"></div>
       </div>
 
-      <div class="card">
-        <strong style="font-size:13.5px;">⚖️ Nivel de Plantilla & Reglas TOP</strong>
-        <p style="font-size:11.5px;color:var(--muted);margin:5px 0 10px 0;">
-          Calibra la ventaja estructural de los clubes con mejor plantilla y bloquea apuestas irreales (&gt;4.5 goles o sorpresas extremas).
-        </p>
-
-        <div style="margin-top:8px;">
-          <label>Peso Nivel de Plantilla (Squad Tier): <span id="squadWeightVal" style="color:var(--purple);">100%</span></label>
-          <input type="range" id="squadWeightSlider" min="0" max="200" step="10" value="100" oninput="onSquadWeightChange()" style="width:100%;" />
-          <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">0% = Solo racha reciente · 100% = Estándar realista · 200% = Máxima jerarquía</div>
+      <!-- VISTA 2: BÚSQUEDA GENERAL Y ANÁLISIS DETALLADO POR PARTIDO -->
+      <div id="secSearch" class="main-section" style="display:none;">
+        <div class="header-card">
+          <div class="controls-grid">
+            <div>
+              <label>Buscar Competición / País</label>
+              <input type="text" id="leagueSearchInput" placeholder="Ej: Copa del Rey, Escocia, Polonia, Grecia..." oninput="filterLeaguesDropdown()" />
+            </div>
+            <div>
+              <label>Competición (39 Ligas y Copas)</label>
+              <select id="leagueSelect" onchange="loadFixturesForDate()"></select>
+            </div>
+            <div>
+              <label>Temporada</label>
+              <select id="seasonSelect" onchange="loadFixturesForDate()">
+                <option value="2026" selected>2026</option>
+                <option value="2025">2025</option>
+              </select>
+            </div>
+            <div>
+              <label>Acción de Búsqueda</label>
+              <button class="btn btn-primary" style="width:100%;" onclick="loadFixturesForDate()">📡 Buscar Partidos de la Liga</button>
+            </div>
+          </div>
+          <div id="progressWrap" class="progress-wrap">
+            <div id="progressBar" class="progress-bar"></div>
+          </div>
         </div>
 
-        <div style="margin-top:10px;">
-          <label>Probabilidad Mínima TOP: <span id="minProbVal" style="color:var(--accent);">58%</span></label>
-          <input type="range" id="minProbSlider" min="45" max="85" step="1" value="58" oninput="onTopRuleChange()" style="width:100%;" />
-        </div>
+        <div class="search-layout-grid">
+          <div class="card">
+            <div class="title-row" style="margin-bottom:8px;">
+              <strong style="font-size:13.5px;">📅 Partidos Encontrados</strong>
+              <button class="btn btn-xs btn-purple" onclick="autoFillBasketWithSafeTop()">🤖 Auto-TOP</button>
+            </div>
+            <div id="fixturesList"></div>
+          </div>
 
-        <div style="margin-top:10px;">
-          <label>Cuota Máxima Permitida en TOP: <span id="maxOddVal" style="color:var(--accent2);">@3.20</span></label>
-          <input type="range" id="maxOddSlider" min="1.60" max="6.00" step="0.10" value="3.20" oninput="onTopRuleChange()" style="width:100%;" />
-        </div>
+          <div class="card" id="detailCard">
+            <div class="title-row">
+              <div>
+                <div id="matchSubtitle" style="font-size:12px;color:var(--muted);">Selecciona un partido de la lista o ábrelo desde «Todos los Partidos del Día»</div>
+                <h2 id="matchTitle" style="margin:2px 0 0 0;font-size:18px;">— vs —</h2>
+              </div>
+              <div class="row-inline">
+                <button class="btn btn-blue" id="btnFetchRaw" onclick="analyzeSelectedFixture()">⚡ Descargar Datos & Simular</button>
+              </div>
+            </div>
 
-        <div style="margin-top:10px;">
-          <label>Decaimiento Temporal λ: <span id="lambdaVal" style="color:var(--warn);">0.14</span></label>
-          <input type="range" id="lambdaSlider" min="0.02" max="0.40" step="0.02" value="0.14" oninput="onModelParamChange()" style="width:100%;" />
-          <div id="decayBars" class="decay-bars"></div>
-        </div>
+            <div id="squadComparisonBanner" class="squad-banner" style="display:none;"></div>
 
-        <div style="margin-top:10px;">
-          <label style="margin:0;display:flex;align-items:center;gap:6px;cursor:pointer;">
-            <input type="checkbox" id="injuryToggle" checked onchange="onModelParamChange()" />
-            <span>Ponderar Lesiones y Sanciones Reales</span>
-          </label>
-        </div>
+            <div class="tabs">
+              <button class="tab-btn active" onclick="switchTab('tabTop', this)">🏆 Apuestas TOP (>65% · ≤@2.20)</button>
+              <button class="tab-btn" onclick="switchTab('tabValueExploit', this)">💎 Cuotas a Explotar (Mayor %EV)</button>
+              <button class="tab-btn" onclick="switchTab('tabAllMarkets', this)">📋 Todos los Mercados Bet365</button>
+              <button class="tab-btn" onclick="switchTab('tabSim', this)">🎲 Montecarlo & Marcadores</button>
+              <button class="tab-btn" onclick="switchTab('tabInj', this)">🏥 Lesiones y Bajas</button>
+              <button class="tab-btn" onclick="switchTab('tabPlayers', this)">👟 Jugadores (/90')</button>
+              <button class="tab-btn" onclick="switchTab('tabForm', this)">📊 Últimos 10 & H2H (5)</button>
+            </div>
 
-        <div style="margin-top:10px;">
-          <label>Bankroll (€) para Kelly Fraccional (0.25x)</label>
-          <input type="number" id="bankrollInput" value="1000" min="10" step="50" onchange="onModelParamChange()" />
+            <div id="tabTop" class="tab-pane">
+              <div id="topSummaryBanner" style="background:var(--panel2);padding:12px;border-radius:10px;border:1px solid var(--border);margin-bottom:12px;font-size:13px;"></div>
+              <div id="topRealisticList"></div>
+            </div>
+
+            <div id="tabValueExploit" class="tab-pane" style="display:none;">
+              <div id="valueExploitBanner" style="background:linear-gradient(135deg, rgba(139,92,246,0.14), rgba(16,185,129,0.10));padding:12px;border-radius:10px;border:1px solid rgba(139,92,246,0.45);margin-bottom:12px;font-size:13px;"></div>
+              <div id="valueExploitList"></div>
+            </div>
+
+            <div id="tabAllMarkets" class="tab-pane" style="display:none;">
+              <div class="pill-filter" id="marketCatPills">
+                <button class="pill-btn active" onclick="filterMarketCategory('ALL', this)">Todos los Mercados</button>
+                <button class="pill-btn" onclick="filterMarketCategory('1X2', this)">1X2 / Doble Oport. / DNB</button>
+                <button class="pill-btn" onclick="filterMarketCategory('GOALS', this)">Goles O/U & BTTS</button>
+                <button class="pill-btn" onclick="filterMarketCategory('SPREADS', this)">Hándicap Asiático (Spreads)</button>
+                <button class="pill-btn" onclick="filterMarketCategory('TEAM_GOALS', this)">Goles por Equipo</button>
+                <button class="pill-btn" onclick="filterMarketCategory('COMBOS', this)">Combos Bet365</button>
+                <button class="pill-btn" onclick="filterMarketCategory('CORNERS', this)">Córners</button>
+                <button class="pill-btn" onclick="filterMarketCategory('CARDS', this)">Tarjetas</button>
+                <button class="pill-btn" onclick="filterMarketCategory('SHOTS', this)">Remates & A Puerta</button>
+              </div>
+              <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">
+                💡 Las cuotas mostradas provienen de <strong>The Odds API v4 (Bet365)</strong> y <strong>API-Football Bet365 (#8)</strong> sin inventar cuotas estimadas. Si algún mercado está en <strong>«—»</strong>, escribe la cuota de Bet365 y pulsa <strong>«+ Cesta»</strong>.
+              </div>
+              <div id="allMarketsContainer"></div>
+            </div>
+
+            <div id="tabSim" class="tab-pane" style="display:none;">
+              <div class="kpi-grid" id="simKpis"></div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;">
+                <div>
+                  <h3 style="font-size:13.5px;margin:0 0 8px 0;">📈 Proyección Estadística</h3>
+                  <table>
+                    <thead>
+                      <tr><th>Variable</th><th>Media</th><th>Rango P10–P90</th></tr>
+                    </thead>
+                    <tbody id="statsTableBody"></tbody>
+                  </table>
+                </div>
+                <div>
+                  <h3 style="font-size:13.5px;margin:0 0 8px 0;">🎯 Top 10 Resultados Exactos</h3>
+                  <table>
+                    <thead>
+                      <tr><th>#</th><th>Marcador</th><th>Frecuencia</th><th>Prob.</th><th>Cuota Bet365</th><th>Acción</th></tr>
+                    </thead>
+                    <tbody id="topScoresBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div id="tabInj" class="tab-pane" style="display:none;">
+              <div id="injuriesContent"></div>
+            </div>
+
+            <div id="tabPlayers" class="tab-pane" style="display:none;">
+              <div id="playersContent"></div>
+            </div>
+
+            <div id="tabForm" class="tab-pane" style="display:none;">
+              <div id="formContent"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISTA 3: CONFIGURACIÓN (APIS, SIMULACIONES Y PONDERACIONES) -->
+      <div id="secConfig" class="main-section" style="display:none;">
+        <div class="config-grid">
+          <div class="card">
+            <strong style="font-size:14.5px;color:#fff;">🔑 Conexiones API Activas</strong>
+            <p style="font-size:12px;color:var(--muted);margin:5px 0 12px 0;">
+              Gestiona tus claves de acceso directo. Se guardan localmente en tu navegador (<code>localStorage</code>).
+            </p>
+
+            <div style="margin-bottom:12px;">
+              <label>API-Football v3 Key (Datos Brutos, Estadísticas, Bajas, Clasificación)</label>
+              <div class="row-inline">
+                <input type="password" id="apiKeyInput" value="fee0fdb06a92e459511d41ba7f72b60a" />
+                <button class="btn btn-sm" onclick="toggleKeyVis('apiKeyInput')" title="Mostrar/Ocultar">👁️</button>
+                <button class="btn btn-blue btn-sm" onclick="verifyApiKey()">Verificar</button>
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <label>The Odds API v4 Key (Cuotas Reales Bet365 / Consenso EU)</label>
+              <div class="row-inline">
+                <input type="password" id="oddsApiKeyInput" value="a23a2b04f64fdbe90fd893c14a4b0b8b" onchange="saveOddsApiKey()" />
+                <button class="btn btn-sm" onclick="toggleKeyVis('oddsApiKeyInput')" title="Mostrar/Ocultar">👁️</button>
+                <button class="btn btn-purple btn-sm" onclick="verifyTheOddsApiKey()">Test Créd.</button>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+              <button class="btn btn-sm" onclick="openAuditModal()">🔍 Ver Log Técnico HTTP</button>
+              <button class="btn btn-danger btn-sm" onclick="clearLocalCaches()">🧹 Limpiar Caché de Partidos</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <strong style="font-size:14.5px;color:#fff;">⚡ Motor Montecarlo & Ponderación de Plantilla</strong>
+            <p style="font-size:12px;color:var(--muted);margin:5px 0 12px 0;">
+              Ajusta la potencia de simulación por partido y los pesos matemáticos aplicados antes de simular.
+            </p>
+
+            <div style="margin-bottom:12px;">
+              <label>Cantidad de Simulaciones por Partido: <span id="simCountDisplay" style="color:var(--accent);font-weight:800;">1.000.000</span></label>
+              <select id="simCountSelect" onchange="onSimCountChange()">
+                <option value="100000">100.000 simulaciones / partido (Ultra rápido)</option>
+                <option value="250000">250.000 simulaciones / partido (Rápido)</option>
+                <option value="500000">500.000 simulaciones / partido (Equilibrado)</option>
+                <option value="1000000" selected>1.000.000 simulaciones / partido (Máxima precisión)</option>
+                <option value="2000000">2.000.000 simulaciones / partido (Extremo)</option>
+              </select>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <label>Peso Nivel de Plantilla (Squad Tier): <span id="squadWeightVal" style="color:var(--purple);">100%</span></label>
+              <input type="range" id="squadWeightSlider" min="0" max="200" step="10" value="100" oninput="onSquadWeightChange()" style="width:100%;" />
+              <div style="font-size:11px;color:var(--muted);margin-top:2px;">0% = Solo racha reciente · 100% = Estándar realista · 200% = Máxima jerarquía</div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <label>Decaimiento Temporal λ: <span id="lambdaVal" style="color:var(--warn);">0.14</span></label>
+              <input type="range" id="lambdaSlider" min="0.02" max="0.40" step="0.02" value="0.14" oninput="onModelParamChange()" style="width:100%;" />
+              <div id="decayBars" class="decay-bars"></div>
+            </div>
+
+            <div>
+              <label style="margin:0;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="injuryToggle" checked onchange="onModelParamChange()" />
+                <span>Ponderar Lesiones y Sanciones Reales</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <strong style="font-size:14.5px;color:#fff;">🏆 Reglas de Apuestas TOP & Gestión de Bankroll</strong>
+            <p style="font-size:12px;color:var(--muted);margin:5px 0 12px 0;">
+              Define qué condiciones debe cumplir una apuesta para entrar en el ranking TOP realista (por defecto &gt;65% prob. y cuota ≤@2.20) y el cálculo de Stake Kelly.
+            </p>
+
+            <div style="margin-bottom:12px;">
+              <label>Probabilidad Mínima TOP: <span id="minProbVal" style="color:var(--accent);">65%</span></label>
+              <input type="range" id="minProbSlider" min="45" max="85" step="1" value="65" oninput="onTopRuleChange()" style="width:100%;" />
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <label>Cuota Máxima Permitida en TOP: <span id="maxOddVal" style="color:var(--accent2);">@2.20</span></label>
+              <input type="range" id="maxOddSlider" min="1.30" max="5.00" step="0.05" value="2.20" oninput="onTopRuleChange()" style="width:100%;" />
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <label>Cuota Mínima Exigida en TOP: <span id="minOddVal" style="color:var(--warn);">@1.15</span></label>
+              <input type="range" id="minOddSlider" min="1.05" max="1.60" step="0.01" value="1.15" oninput="onTopRuleChange()" style="width:100%;" />
+            </div>
+
+            <div>
+              <label>Bankroll (€) para Kelly Fraccional (0.25x)</label>
+              <input type="number" id="bankrollInput" value="1000" min="10" step="50" onchange="onModelParamChange()" />
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- COLUMNA CENTRAL: ANÁLISIS 1M MONTE CARLO, NIVEL DE PLANTILLA, TOP REALISTA Y TODOS LOS MERCADOS BET365 -->
-    <div>
-      <div class="card" id="detailCard">
-        <div class="title-row">
-          <div>
-            <div id="matchSubtitle" style="font-size:12px;color:var(--muted);">Selecciona un partido de la izquierda</div>
-            <h2 id="matchTitle" style="margin:2px 0 0 0;font-size:18px;">— vs —</h2>
-          </div>
-          <div class="row-inline">
-            <button class="btn btn-blue" id="btnFetchRaw" onclick="analyzeSelectedFixture()">⚡ Descargar Datos Brutos & Simular 1.000.000</button>
-          </div>
-        </div>
-
-        <!-- PANEL DE JERARQUÍA Y RATING DE PLANTILLA -->
-        <div id="squadComparisonBanner" class="squad-banner" style="display:none;"></div>
-
-        <div class="tabs">
-          <button class="tab-btn active" onclick="switchTab('tabTop', this)">🏆 Apuestas TOP Realistas</button>
-          <button class="tab-btn" onclick="switchTab('tabAllMarkets', this)">📋 Todos los Mercados Bet365</button>
-          <button class="tab-btn" onclick="switchTab('tabSim', this)">🎲 Montecarlo 1M & Marcadores</button>
-          <button class="tab-btn" onclick="switchTab('tabInj', this)">🏥 Lesiones y Bajas</button>
-          <button class="tab-btn" onclick="switchTab('tabPlayers', this)">👟 Jugadores (/90')</button>
-          <button class="tab-btn" onclick="switchTab('tabForm', this)">📊 Últimos 10 & H2H (5)</button>
-        </div>
-
-        <!-- PESTAÑA 1: APUESTAS TOP REALISTAS Y CON SENTIDO -->
-        <div id="tabTop" class="tab-pane">
-          <div id="topSummaryBanner" style="background:var(--panel2);padding:12px;border-radius:10px;border:1px solid var(--border);margin-bottom:12px;font-size:13px;"></div>
-          <div id="topRealisticList"></div>
-        </div>
-
-        <!-- PESTAÑA 2: TODOS LOS MERCADOS POSIBLES BET365 -->
-        <div id="tabAllMarkets" class="tab-pane" style="display:none;">
-          <div class="pill-filter" id="marketCatPills">
-            <button class="pill-btn active" onclick="filterMarketCategory('ALL', this)">Todos los Mercados</button>
-            <button class="pill-btn" onclick="filterMarketCategory('1X2', this)">1X2 / Doble Oport. / DNB</button>
-            <button class="pill-btn" onclick="filterMarketCategory('GOALS', this)">Goles O/U & BTTS</button>
-            <button class="pill-btn" onclick="filterMarketCategory('TEAM_GOALS', this)">Goles por Equipo</button>
-            <button class="pill-btn" onclick="filterMarketCategory('COMBOS', this)">Combos Bet365</button>
-            <button class="pill-btn" onclick="filterMarketCategory('CORNERS', this)">Córners</button>
-            <button class="pill-btn" onclick="filterMarketCategory('CARDS', this)">Tarjetas</button>
-            <button class="pill-btn" onclick="filterMarketCategory('SHOTS', this)">Remates & A Puerta</button>
-          </div>
-          <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">
-            💡 Las cuotas mostradas son <strong>tal cual las devuelve Bet365 (#8)</strong> en API-Football. Si un mercado aparece con <strong>«—»</strong>, escribe la cuota que ves en Bet365 y pulsa <strong>«+ Cesta»</strong> para combinarla.
-          </div>
-          <div id="allMarketsContainer"></div>
-        </div>
-
-        <!-- PESTAÑA 3: MONTE CARLO 1.000.000 & TOP 10 MARCADORES EXACTOS -->
-        <div id="tabSim" class="tab-pane" style="display:none;">
-          <div class="kpi-grid" id="simKpis"></div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;">
-            <div>
-              <h3 style="font-size:13.5px;margin:0 0 8px 0;">📈 Proyección Estadística (1.000.000 Iteraciones)</h3>
-              <table>
-                <thead>
-                  <tr><th>Variable</th><th>Media 1M</th><th>Rango P10–P90</th></tr>
-                </thead>
-                <tbody id="statsTableBody"></tbody>
-              </table>
-            </div>
-            <div>
-              <h3 style="font-size:13.5px;margin:0 0 8px 0;">🎯 Top 10 Resultados Exactos (1.000.000 Sims)</h3>
-              <table>
-                <thead>
-                  <tr><th>#</th><th>Marcador</th><th>Frecuencia</th><th>Prob.</th><th>Cuota Bet365</th><th>Acción</th></tr>
-                </thead>
-                <tbody id="topScoresBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <!-- PESTAÑA 4: LESIONES Y BAJAS -->
-        <div id="tabInj" class="tab-pane" style="display:none;">
-          <div id="injuriesContent"></div>
-        </div>
-
-        <!-- PESTAÑA 5: JUGADORES /90' -->
-        <div id="tabPlayers" class="tab-pane" style="display:none;">
-          <div id="playersContent"></div>
-        </div>
-
-        <!-- PESTAÑA 6: ÚLTIMOS 10 & H2H 5 -->
-        <div id="tabForm" class="tab-pane" style="display:none;">
-          <div id="formContent"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- COLUMNA DERECHA: CESTA DE COMBINADAS BET365 -->
+    <!-- COLUMNA DERECHA PERMANENTE: CESTA DE COMBINADAS BET365 -->
     <div class="basket-column">
       <div class="card basket-sticky">
         <div class="basket-header">
@@ -690,7 +857,19 @@
             <button class="btn btn-danger btn-sm" style="flex:1;" onclick="clearBasket()">🗑️ Vaciar Cesta</button>
             <button class="btn btn-primary btn-sm" style="flex:1;" onclick="copyBasketTicket()">📋 Copiar Ticket</button>
           </div>
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <input type="text" id="savedTicketNameInput" placeholder="Nombre combinada (ej: Copa Martes)" style="padding:5px 8px !important;font-size:11.5px !important;" />
+            <button class="btn btn-blue btn-sm" onclick="saveCurrentBasketTicket()" title="Guardar combinada">💾 Guardar</button>
+          </div>
           <div id="basketToast" style="font-size:11.5px;color:#34d399;margin-top:6px;text-align:center;min-height:16px;"></div>
+
+          <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:9px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:11.5px;color:#93c5fd;">📚 Combinadas Guardadas / Historial</strong>
+              <button class="btn btn-xs" onclick="clearSavedTickets()">Borrar</button>
+            </div>
+            <div id="savedTicketsList" style="max-height:190px;overflow-y:auto;"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -713,202 +892,144 @@
 
 <script>
 var DEFAULT_KEY = "fee0fdb06a92e459511d41ba7f72b60a";
+var DEFAULT_THE_ODDS_KEY = "a23a2b04f64fdbe90fd893c14a4b0b8b";
 var API_BASE = "https://v3.football.api-sports.io";
-
-// Base de referencia de nivel estructural de plantilla (Squad Tier Rating 58-98)
-// Complementada dinámicamente con la clasificación real (/standings) y estadísticas (/teams/statistics)
-var SQUAD_TIER_DB = {
-  // Élite Continental (92-98)
-  "real madrid": 97, "manchester city": 97, "bayern munich": 96, "bayern munchen": 96,
-  "arsenal": 95, "liverpool": 95, "barcelona": 95, "fc barcelona": 95,
-  "paris saint germain": 94, "paris saint-germain": 94, "inter": 94, "inter milan": 94,
-  "bayer leverkusen": 93, "atletico madrid": 92, "chelsea": 92, "borussia dortmund": 91,
-  "juventus": 91, "ac milan": 91, "napoli": 90, "atalanta": 90,
-
-  // Top Liga / Europa Habitual (83-90)
-  "tottenham": 89, "newcastle": 89, "aston villa": 89, "manchester united": 88,
-  "rb leipzig": 89, "athletic club": 88, "real sociedad": 87, "villarreal": 87,
-  "real betis": 86, "sevilla": 84, "girona": 85, "valencia": 83, "celta vigo": 83,
-  "as roma": 88, "lazio": 87, "fiorentina": 86, "bologna": 85,
-  "monaco": 88, "as monaco": 88, "lille": 87, "marseille": 87, "olympique lyonnais": 85, "lyon": 85, "nice": 85,
-  "sporting cp": 89, "benfica": 89, "fc porto": 88, "braga": 84,
-  "psv": 88, "psv eindhoven": 88, "feyenoord": 87, "ajax": 86, "az alkmaar": 83,
-  "club brugge": 85, "anderlecht": 83, "union st. gilloise": 84, "genk": 83,
-  "galatasaray": 86, "fenerbahce": 86, "besiktas": 83,
-  "celtic": 85, "rangers": 84,
-  "olympiakos": 84, "olympiacos": 84, "paok": 83, "aek athens": 83, "panathinaikos": 82,
-  "legia warszawa": 80, "lech poznan": 80, "rakow czestochowa": 79, "jagiellonia": 79,
-  "red bull salzburg": 84, "sturm graz": 82, "fc copenhagen": 84, "midtjylland": 82,
-  "bodo/glimt": 83, "molde": 80, "malmo ff": 81, "young boys": 82, "basel": 81,
-
-  // Competitivos Primera División (75-82)
-  "osasuna": 82, "rayo vallecano": 81, "mallorca": 81, "getafe": 80, "espanyol": 79,
-  "alaves": 79, "las palmas": 79, "leganes": 78, "valladolid": 78,
-  "brighton": 86, "west ham": 85, "fulham": 84, "brentford": 84, "crystal palace": 83,
-  "bournemouth": 84, "nottingham forest": 85, "everton": 82, "wolves": 82, "leicester": 80,
-  "eintracht frankfurt": 86, "vfb stuttgart": 86, "freiburg": 84, "wolfsburg": 83, "werder bremen": 82,
-  "torino": 82, "udinese": 81, "genoa": 80, "cagliari": 79, "empoli": 79, "lecce": 78, "parma": 79,
-  "lens": 84, "rennes": 84, "reims": 82, "strasbourg": 81, "toulouse": 81, "brest": 83,
-  "hearts": 77, "aberdeen": 77, "hibernian": 76, "dundee united": 75, "motherwell": 74,
-  "pogon szczecin": 77, "gornik zabrze": 76, "cracovia": 76, "piast gliwice": 75, "slask wroclaw": 76,
-  "aris": 79, "aris thessaloniki": 79, "ofi": 75, "asteras tripolis": 75, "atromitos": 75
-};
-
-var COMPETITIONS_CATALOG = [
-  { group: "🇪🇸 España (Ligas y Copas)", id: "140", name: "🇪🇸 LaLiga EA Sports (140)" },
-  { group: "🇪🇸 España (Ligas y Copas)", id: "141", name: "🇪🇸 LaLiga Hypermotion (141)" },
-  { group: "🇪🇸 España (Ligas y Copas)", id: "143", name: "🇪🇸 Copa del Rey (143)" },
-  { group: "🇪🇸 España (Ligas y Copas)", id: "556", name: "🇪🇸 Supercopa de España (556)" },
-
-  { group: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra (Ligas y Copas)", id: "39", name: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League (39)" },
-  { group: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra (Ligas y Copas)", id: "40", name: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 EFL Championship (40)" },
-  { group: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra (Ligas y Copas)", id: "45", name: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 FA Cup (45)" },
-  { group: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra (Ligas y Copas)", id: "48", name: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 EFL Carabao Cup (48)" },
-
-  { group: "🇮🇹 Italia (Ligas y Copas)", id: "135", name: "🇮🇹 Serie A (135)" },
-  { group: "🇮🇹 Italia (Ligas y Copas)", id: "136", name: "🇮🇹 Serie B (136)" },
-  { group: "🇮🇹 Italia (Ligas y Copas)", id: "137", name: "🇮🇹 Coppa Italia (137)" },
-
-  { group: "🇩🇪 Alemania (Ligas y Copas)", id: "78", name: "🇩🇪 Bundesliga (78)" },
-  { group: "🇩🇪 Alemania (Ligas y Copas)", id: "79", name: "🇩🇪 2. Bundesliga (79)" },
-  { group: "🇩🇪 Alemania (Ligas y Copas)", id: "81", name: "🇩🇪 DFB Pokal (81)" },
-
-  { group: "🇫🇷 Francia (Ligas y Copas)", id: "61", name: "🇫🇷 Ligue 1 (61)" },
-  { group: "🇫🇷 Francia (Ligas y Copas)", id: "62", name: "🇫🇷 Ligue 2 (62)" },
-  { group: "🇫🇷 Francia (Ligas y Copas)", id: "66", name: "🇫🇷 Coupe de France (66)" },
-
-  { group: "🇪🇺 Competiciones UEFA", id: "2", name: "🇪🇺 UEFA Champions League (2)" },
-  { group: "🇪🇺 Competiciones UEFA", id: "3", name: "🇪🇺 UEFA Europa League (3)" },
-  { group: "🇪🇺 Competiciones UEFA", id: "848", name: "🇪🇺 UEFA Conference League (848)" },
-
-  { group: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Escocia, 🇵🇱 Polonia y 🇬🇷 Grecia", id: "179", name: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scottish Premiership Escocia (179)" },
-  { group: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Escocia, 🇵🇱 Polonia y 🇬🇷 Grecia", id: "180", name: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scottish Championship Escocia (180)" },
-  { group: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Escocia, 🇵🇱 Polonia y 🇬🇷 Grecia", id: "181", name: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scottish Cup Escocia (181)" },
-  { group: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Escocia, 🇵🇱 Polonia y 🇬🇷 Grecia", id: "106", name: "🇵🇱 Ekstraklasa Polonia (106)" },
-  { group: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Escocia, 🇵🇱 Polonia y 🇬🇷 Grecia", id: "107", name: "🇵🇱 I Liga Polonia (107)" },
-  { group: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Escocia, 🇵🇱 Polonia y 🇬🇷 Grecia", id: "108", name: "🇵🇱 Puchar Polski — Copa Polonia (108)" },
-  { group: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Escocia, 🇵🇱 Polonia y 🇬🇷 Grecia", id: "197", name: "🇬🇷 Super League 1 Grecia (197)" },
-  { group: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Escocia, 🇵🇱 Polonia y 🇬🇷 Grecia", id: "199", name: "🇬🇷 Greek Football Cup — Copa Grecia (199)" },
-
-  { group: "🌍 Otras Ligas y Copas Europeas", id: "88", name: "🇳🇱 Eredivisie Holanda (88)" },
-  { group: "🌍 Otras Ligas y Copas Europeas", id: "90", name: "🇳🇱 KNVB Beker — Copa Holanda (90)" },
-  { group: "🌍 Otras Ligas y Copas Europeas", id: "94", name: "🇵🇹 Primeira Liga Portugal (94)" },
-  { group: "🌍 Otras Ligas y Copas Europeas", id: "96", name: "🇵🇹 Taça de Portugal (96)" },
-  { group: "🌍 Otras Ligas y Copas Europeas", id: "144", name: "🇧🇪 Jupiler Pro League Bélgica (144)" },
-  { group: "🌍 Otras Ligas y Copas Europeas", id: "119", name: "🇩🇰 Superliga Dinamarca (119)" },
-  { group: "🌍 Otras Ligas y Copas Europeas", id: "103", name: "🇳🇴 Eliteserien Noruega (103)" },
-  { group: "🌍 Otras Ligas y Copas Europeas", id: "113", name: "🇸🇪 Allsvenskan Suecia (113)" },
-  { group: "🌍 Otras Ligas y Copas Europeas", id: "203", name: "🇹🇷 Süper Lig Turquía (203)" },
-  { group: "🌍 Otras Ligas y Copas Europeas", id: "218", name: "🇦🇹 Bundesliga Austria (218)" },
-  { group: "🌍 Otras Ligas y Copas Europeas", id: "207", name: "🇨🇭 Super League Suiza (207)" }
-];
+var ODDS_API_BASE = "https://api.the-odds-api.com/v4";
 
 var auditLogs = [];
 var fixturesData = [];
 var selectedFixtureId = null;
 var rawBundleCache = {};
-var simResultCache = {};
+var oddsLeagueCache = {};
+var oddsInFlight = {};
 var manualOddsByFixture = {};
-var activeMarketCategory = "ALL";
-var parlayBasket = [];
+var basketItems = [];
+var activeMarketCatFilter = "ALL";
+var currentSimResult = null;
+var allDayFixturesData = [];
+var allDaySimSummary = {};
+var isBatchRunning = false;
+var activeApiRequests = 0;
+var MAX_CONCURRENT_API = 3;
+var lastApiDispatchTs = 0;
+var MIN_API_GAP_MS = 140;
 
-function initApp() {
-  var savedKey = localStorage.getItem("qb_api_key");
-  if (!savedKey || savedKey === "Fee0fdb06a92e459511d41ba7f72b60a") {
-    savedKey = DEFAULT_KEY;
-    localStorage.setItem("qb_api_key", savedKey);
-  }
-  document.getElementById("apiKeyInput").value = savedKey;
+var MAIN_LEAGUE_IDS = ["140", "143", "39", "45", "135", "137", "78", "81", "61", "66", "2", "3", "848", "88", "94"];
+var CUP_LEAGUE_IDS = ["143", "556", "45", "48", "137", "81", "66", "90", "96", "181", "108", "199"];
+var EURO_LEAGUE_IDS = ["2", "3", "848"];
+var savedTicketsHistory = [];
+var activeBatchTypeFilter = "ALL";
 
-  try {
-    var savedBasket = JSON.parse(localStorage.getItem("qb_v3_basket") || "[]");
-    if (Array.isArray(savedBasket)) parlayBasket = savedBasket;
-  } catch (e) {
-    parlayBasket = [];
-  }
+var COMPETITIONS_CATALOG = [
+  { id: "140", name: "🇪🇸 España · LaLiga EA Sports (140)", oddsSport: "soccer_spain_la_liga", factor: 1.06 },
+  { id: "141", name: "🇪🇸 España · LaLiga Hypermotion (141)", oddsSport: "soccer_spain_segunda_division", factor: 0.85 },
+  { id: "143", name: "🇪🇸 España · Copa del Rey (143)", oddsSport: null, factor: 0.96 },
+  { id: "556", name: "🇪🇸 España · Supercopa de España (556)", oddsSport: null, factor: 1.05 },
+  { id: "435", name: "🇪🇸 España · Primera RFEF Grupo 1 (435)", oddsSport: null, factor: 0.69 },
+  { id: "436", name: "🇪🇸 España · Primera RFEF Grupo 2 (436)", oddsSport: null, factor: 0.69 },
+  { id: "39", name: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra · Premier League (39)", oddsSport: "soccer_epl", factor: 1.08 },
+  { id: "40", name: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra · EFL Championship (40)", oddsSport: "soccer_efl_champ", factor: 0.89 },
+  { id: "41", name: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra · League One (41)", oddsSport: "soccer_england_league1", factor: 0.75 },
+  { id: "45", name: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra · FA Cup (45)", oddsSport: "soccer_fa_cup", factor: 0.98 },
+  { id: "48", name: "🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra · Carabao Cup (48)", oddsSport: "soccer_england_efl_cup", factor: 0.95 },
+  { id: "135", name: "🇮🇹 Italia · Serie A (135)", oddsSport: "soccer_italy_serie_a", factor: 1.04 },
+  { id: "136", name: "🇮🇹 Italia · Serie B (136)", oddsSport: "soccer_italy_serie_b", factor: 0.84 },
+  { id: "137", name: "🇮🇹 Italia · Coppa Italia (137)", oddsSport: null, factor: 0.95 },
+  { id: "78", name: "🇩🇪 Alemania · Bundesliga (78)", oddsSport: "soccer_germany_bundesliga", factor: 1.05 },
+  { id: "79", name: "🇩🇪 Alemania · 2. Bundesliga (79)", oddsSport: "soccer_germany_bundesliga2", factor: 0.86 },
+  { id: "80", name: "🇩🇪 Alemania · 3. Liga (80)", oddsSport: "soccer_germany_liga3", factor: 0.69 },
+  { id: "81", name: "🇩🇪 Alemania · DFB Pokal (81)", oddsSport: null, factor: 0.96 },
+  { id: "61", name: "🇫🇷 Francia · Ligue 1 (61)", oddsSport: "soccer_france_ligue_one", factor: 1.02 },
+  { id: "62", name: "🇫🇷 Francia · Ligue 2 (62)", oddsSport: "soccer_france_ligue_two", factor: 0.82 },
+  { id: "66", name: "🇫🇷 Francia · Coupe de France (66)", oddsSport: null, factor: 0.94 },
+  { id: "2", name: "🇪🇺 UEFA Champions League (2)", oddsSport: "soccer_uefa_champs_league", factor: 1.12 },
+  { id: "3", name: "🇪🇺 UEFA Europa League (3)", oddsSport: "soccer_uefa_europa_league", factor: 1.03 },
+  { id: "848", name: "🇪🇺 UEFA Conference League (848)", oddsSport: "soccer_uefa_europa_conference_league", factor: 0.95 },
+  { id: "88", name: "🇳🇱 Países Bajos · Eredivisie (88)", oddsSport: "soccer_netherlands_eredivisie", factor: 0.94 },
+  { id: "90", name: "🇳🇱 Países Bajos · KNVB Beker (90)", oddsSport: null, factor: 0.88 },
+  { id: "94", name: "🇵🇹 Portugal · Primeira Liga (94)", oddsSport: "soccer_portugal_primeira_liga", factor: 0.94 },
+  { id: "96", name: "🇵🇹 Portugal · Taça de Portugal (96)", oddsSport: null, factor: 0.88 },
+  { id: "179", name: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Escocia · Scottish Premiership (179)", oddsSport: "soccer_spl", factor: 0.85 },
+  { id: "181", name: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Escocia · Scottish Cup (181)", oddsSport: null, factor: 0.80 },
+  { id: "106", name: "🇵🇱 Polonia · Ekstraklasa (106)", oddsSport: "soccer_poland_ekstraklasa", factor: 0.83 },
+  { id: "108", name: "🇵🇱 Polonia · Puchar Polski (108)", oddsSport: null, factor: 0.78 },
+  { id: "197", name: "🇬🇷 Grecia · Super League 1 (197)", oddsSport: "soccer_greece_super_league", factor: 0.84 },
+  { id: "199", name: "🇬🇷 Grecia · Greek Cup (199)", oddsSport: null, factor: 0.79 },
+  { id: "144", name: "🇧🇪 Bélgica · Jupiler Pro League (144)", oddsSport: "soccer_belgium_first_div", factor: 0.91 },
+  { id: "119", name: "🇩🇰 Dinamarca · Superliga (119)", oddsSport: "soccer_denmark_superliga", factor: 0.86 },
+  { id: "103", name: "🇳🇴 Noruega · Eliteserien (103)", oddsSport: "soccer_norway_eliteserien", factor: 0.84 },
+  { id: "113", name: "🇸🇪 Suecia · Allsvenskan (113)", oddsSport: "soccer_sweden_allsvenskan", factor: 0.83 },
+  { id: "203", name: "🇹🇷 Turquía · Süper Lig (203)", oddsSport: "soccer_turkey_super_league", factor: 0.90 }
+];
 
-  populateLeaguesDropdown("");
+var SQUAD_TIER_DB = {
+  "Real Madrid": 97, "Manchester City": 97, "Bayern München": 96, "Bayern Munich": 96, "Arsenal": 95, "Liverpool": 95, "Barcelona": 95,
+  "Paris Saint Germain": 94, "Inter": 94, "Bayer Leverkusen": 93, "Atletico Madrid": 92, "Borussia Dortmund": 91, "Real Sociedad": 87,
+  "Athletic Club": 88, "Villarreal": 87, "Real Betis": 86, "Sevilla": 84, "Valencia": 83, "Girona": 85, "Celta Vigo": 83, "Osasuna": 83,
+  "Rayo Vallecano": 82, "Mallorca": 82, "Getafe": 82, "Alaves": 81, "Las Palmas": 81, "Espanyol": 81, "Leganes": 80, "Valladolid": 80,
+  "Levante": 82, "Racing Santander": 77, "Almeria": 78, "Granada": 78, "Cadiz": 77, "Elche": 77, "Real Zaragoza": 76, "Sporting Gijon": 76,
+  "Real Oviedo": 76, "Eibar": 76, "Huesca": 75, "Burgos": 74, "Tenerife": 74, "Albacete": 74, "Mirandes": 74, "Eldense": 73, "Cartagena": 73,
+  "Antequera": 65, "Reddis": 58, "Pontevedra": 65, "Ourense CF": 64, "Unionistas": 65, "Barakaldo": 64, "Marbella": 65, "Yeclano": 63,
+  "Chelsea": 91, "Manchester United": 90, "Tottenham": 90, "Newcastle": 89, "Aston Villa": 89, "West Ham": 85, "Brighton": 86,
+  "Juventus": 91, "AC Milan": 91, "Napoli": 91, "Atalanta": 90, "AS Roma": 88, "Lazio": 87, "Fiorentina": 86, "Bologna": 85,
+  "RB Leipzig": 90, "VfB Stuttgart": 88, "Eintracht Frankfurt": 87, "SC Freiburg": 85, "VfL Wolfsburg": 84, "Borussia Mönchengladbach": 84,
+  "1. FC Köln": 80, "Hertha BSC": 78, "Hamburger SV": 79, "Schalke 04": 77, "SV Darmstadt 98": 78, "Holstein Kiel": 80,
+  "Dynamo Dresden": 68, "1. FC Saarbrücken": 67, "Arminia Bielefeld": 67, "Rot-Weiss Essen": 66, "MSV Duisburg": 64,
+  "AS Monaco": 88, "Lille": 87, "Olympique Lyonnais": 86, "Olympique Marseille": 87, "OGC Nice": 85, "RC Lens": 85, "Stade Rennais": 85,
+  "PSV Eindhoven": 88, "Feyenoord": 87, "Ajax": 87, "AZ Alkmaar": 84, "FC Twente": 83,
+  "Sporting CP": 89, "Benfica": 89, "FC Porto": 88, "SC Braga": 84,
+  "Celtic": 84, "Rangers": 83, "Hearts": 76, "Aberdeen": 76, "Hibernian": 75,
+  "Legia Warszawa": 78, "Lech Poznan": 78, "Rakow Czestochowa": 77, "Jagiellonia": 76, "Pogon Szczecin": 75,
+  "Olympiakos Piraeus": 82, "PAOK": 81, "AEK Athens FC": 81, "Panathinaikos": 81, "Aris Thessalonikis": 76,
+  "Galatasaray": 86, "Fenerbahce": 86, "Besiktas": 83, "Trabzonspor": 80,
+  "Club Brugge KV": 84, "RSC Anderlecht": 82, "Union St. Gilloise": 82, "KRC Genk": 82, "Antwerp": 81,
+  "FC Copenhagen": 82, "FC Midtjylland": 80, "Brondby": 78, "Bodo/Glimt": 81, "Molde": 79, "Malmo FF": 80
+};
 
-  var today = new Date();
-  var yyyy = today.getFullYear();
-  var mm = String(today.getMonth() + 1).padStart(2, "0");
-  var dd = String(today.getDate()).padStart(2, "0");
-  document.getElementById("dateInput").value = yyyy + "-" + mm + "-" + dd;
-
-  renderDecayBars();
-  renderBasket();
-  verifyApiKey();
-  loadFixturesForDate();
-}
-
-function populateLeaguesDropdown(filterText) {
-  var sel = document.getElementById("leagueSelect");
-  var currentVal = sel.value || "140";
-  var q = (filterText || "").toLowerCase().trim();
-  var groups = {};
-  COMPETITIONS_CATALOG.forEach(function(c) {
-    if (q && c.name.toLowerCase().indexOf(q) === -1 && c.group.toLowerCase().indexOf(q) === -1 && c.id.indexOf(q) === -1) {
-      return;
-    }
-    if (!groups[c.group]) groups[c.group] = [];
-    groups[c.group].push(c);
-  });
-
-  var html = "";
-  Object.keys(groups).forEach(function(gName) {
-    html += '<optgroup label="' + gName + '">';
-    groups[gName].forEach(function(c) {
-      var selected = c.id === currentVal ? " selected" : "";
-      html += '<option value="' + c.id + '"' + selected + '>' + c.name + '</option>';
-    });
-    html += '</optgroup>';
-  });
-
-  if (!html) {
-    html = '<option value="140">Sin coincidencias (mostrando LaLiga 140)</option>';
-  }
-  sel.innerHTML = html;
-}
-
-function filterLeaguesDropdown() {
-  var q = document.getElementById("leagueSearchInput").value;
-  populateLeaguesDropdown(q);
+function getCompetitionStrengthFactor(leagueId, leagueName) {
+  var idStr = String(leagueId || "");
+  var found = COMPETITIONS_CATALOG.find(function(c) { return c.id === idStr; });
+  if (found && found.factor) return found.factor;
+  var nm = String(leagueName || "").toLowerCase();
+  if (nm.indexOf("champions league") !== -1) return 1.12;
+  if (nm.indexOf("premier league") !== -1 || nm.indexOf("laliga") !== -1 || nm.indexOf("la liga") !== -1 || nm.indexOf("bundesliga") !== -1 || nm.indexOf("serie a") !== -1) return 1.05;
+  if (nm.indexOf("segunda") !== -1 || nm.indexOf("championship") !== -1 || nm.indexOf("2. bundesliga") !== -1 || nm.indexOf("serie b") !== -1 || nm.indexOf("ligue 2") !== -1) return 0.85;
+  if (nm.indexOf("primera rfef") !== -1 || nm.indexOf("primera división rfef") !== -1 || nm.indexOf("3. liga") !== -1 || nm.indexOf("league one") !== -1 || nm.indexOf("serie c") !== -1) return 0.69;
+  if (nm.indexOf("segunda rfef") !== -1 || nm.indexOf("tercera") !== -1 || nm.indexOf("regionalliga") !== -1 || nm.indexOf("league two") !== -1 || nm.indexOf("national") !== -1) return 0.60;
+  return 0.85;
 }
 
 function getApiKey() {
-  var k = document.getElementById("apiKeyInput").value.trim();
+  var inp = document.getElementById("apiKeyInput");
+  var k = inp ? inp.value.trim() : DEFAULT_KEY;
   localStorage.setItem("qb_api_key", k);
   return k;
 }
 
+function getOddsApiKey() {
+  var inp = document.getElementById("oddsApiKeyInput");
+  return inp ? inp.value.trim() : DEFAULT_THE_ODDS_KEY;
+}
+
+function saveOddsApiKey() {
+  var k = getOddsApiKey();
+  localStorage.setItem("qb_the_odds_api_key", k);
+}
+
 function toggleKeyVis(id) {
   var inp = document.getElementById(id);
-  inp.type = inp.type === "password" ? "text" : "password";
-}
-
-function shiftDate(days) {
-  var inp = document.getElementById("dateInput");
-  var parts = inp.value.split("-");
-  var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-  d.setDate(d.getDate() + days);
-  var yyyy = d.getFullYear();
-  var mm = String(d.getMonth() + 1).padStart(2, "0");
-  var dd = String(d.getDate()).padStart(2, "0");
-  inp.value = yyyy + "-" + mm + "-" + dd;
-  onFilterChange();
-}
-
-function onFilterChange() {
-  loadFixturesForDate();
+  if (inp) inp.type = inp.type === "password" ? "text" : "password";
 }
 
 function setLog(msg) {
-  document.getElementById("statusLog").textContent = msg;
+  var el = document.getElementById("statusLog");
+  if (el) el.textContent = msg;
 }
 
 function setProgress(pct) {
   var wrap = document.getElementById("progressWrap");
   var bar = document.getElementById("progressBar");
+  if (!wrap || !bar) return;
   if (pct <= 0 || pct >= 100) {
     bar.style.width = pct + "%";
     setTimeout(function() { wrap.style.display = "none"; }, 350);
@@ -918,83 +1039,518 @@ function setProgress(pct) {
   }
 }
 
-async function apiGet(path) {
-  var key = getApiKey();
-  var url = API_BASE + path;
-  var t0 = Date.now();
-  var res = await fetch(url, {
-    method: "GET",
-    headers: { "x-apisports-key": key }
-  });
-  var json = await res.json();
-  auditLogs.unshift({
-    timestamp: new Date().toISOString(),
-    provider: "API-Football v3",
-    endpoint: path,
-    httpStatus: res.status,
-    latencyMs: Date.now() - t0,
-    resultsCount: json && json.results ? json.results : 0
-  });
-  if (auditLogs.length > 50) auditLogs.pop();
-  return json;
+function getConfiguredSimCount() {
+  var sel = document.getElementById("simCountSelect");
+  return sel ? (Number(sel.value) || 1000000) : 1000000;
 }
 
-async function verifyApiKey() {
-  var badge = document.getElementById("apiStatusBadge");
-  var qInfo = document.getElementById("quotaInfo");
+function onSimCountChange() {
+  var n = getConfiguredSimCount();
+  var formatted = n.toLocaleString("es-ES");
+  var d1 = document.getElementById("simCountDisplay");
+  var d2 = document.getElementById("batchSimCountLabel");
+  var d3 = document.getElementById("simPerfBadge");
+  if (d1) d1.textContent = formatted;
+  if (d2) d2.textContent = formatted;
+  if (d3) d3.textContent = "⚡ Motor " + formatted + " Simulaciones Listo";
+  if (selectedFixtureId && rawBundleCache[selectedFixtureId]) {
+    recomputeAndRender();
+  }
+}
+
+function onSquadWeightChange() {
+  var v = document.getElementById("squadWeightSlider").value;
+  var lbl = document.getElementById("squadWeightVal");
+  if (lbl) lbl.textContent = v + "%";
+  if (selectedFixtureId && rawBundleCache[selectedFixtureId]) {
+    recomputeAndRender();
+  }
+}
+
+function onTopRuleChange() {
+  var p = document.getElementById("minProbSlider").value;
+  var oMin = Number(document.getElementById("minOddSlider").value).toFixed(2);
+  var o = Number(document.getElementById("maxOddSlider").value).toFixed(2);
+  document.getElementById("minProbVal").textContent = p + "%";
+  document.getElementById("minOddVal").textContent = "@" + oMin;
+  document.getElementById("maxOddVal").textContent = "@" + o;
+  if (selectedFixtureId && rawBundleCache[selectedFixtureId]) {
+    recomputeAndRender();
+  }
+}
+
+function onModelParamChange() {
+  renderDecayBars();
+  if (selectedFixtureId && rawBundleCache[selectedFixtureId]) {
+    recomputeAndRender();
+  }
+}
+
+function renderDecayBars() {
+  var slider = document.getElementById("lambdaSlider");
+  var container = document.getElementById("decayBars");
+  if (!slider || !container) return;
+  var lam = Number(slider.value) || 0.14;
+  var lbl = document.getElementById("lambdaVal");
+  if (lbl) lbl.textContent = lam.toFixed(2);
+  var bars = [];
+  for (var i = 0; i < 10; i++) {
+    var w = Math.exp(-lam * i);
+    var pct = Math.round(w * 100);
+    bars.push('<div class="decay-bar" style="height:' + pct + '%" title="Partido -' + i + ': peso ' + pct + '%"></div>');
+  }
+  container.innerHTML = bars.join("");
+}
+
+function populateLeaguesDropdown(query) {
+  var sel = document.getElementById("leagueSelect");
+  if (!sel) return;
+  var q = String(query || "").toLowerCase().trim();
+  var prevVal = sel.value || "140";
+  var filtered = COMPETITIONS_CATALOG.filter(function(c) {
+    return !q || c.name.toLowerCase().indexOf(q) !== -1 || c.id === q;
+  });
+  sel.innerHTML = filtered.map(function(c) {
+    return '<option value="' + c.id + '">' + c.name + '</option>';
+  }).join("");
+  if (filtered.some(function(c) { return c.id === prevVal; })) {
+    sel.value = prevVal;
+  } else if (filtered.length > 0) {
+    sel.value = filtered[0].id;
+  }
+}
+
+function filterLeaguesDropdown() {
+  var q = document.getElementById("leagueSearchInput").value;
+  populateLeaguesDropdown(q);
+}
+
+function switchMainSection(secId, btn) {
+  document.querySelectorAll(".main-section").forEach(function(el) { el.style.display = "none"; });
+  document.querySelectorAll(".nav-main-btn").forEach(function(b) { b.classList.remove("active"); });
+  var target = document.getElementById(secId);
+  if (target) target.style.display = "block";
+  if (btn) btn.classList.add("active");
+}
+
+function shiftDate(days) {
+  var inp = document.getElementById("dateInput");
+  if (!inp || !inp.value) return;
+  var parts = inp.value.split("-");
+  var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  d.setDate(d.getDate() + days);
+  var yyyy = d.getFullYear();
+  var mm = String(d.getMonth() + 1).padStart(2, "0");
+  var dd = String(d.getDate()).padStart(2, "0");
+  inp.value = yyyy + "-" + mm + "-" + dd;
+  onGlobalDateChange();
+}
+
+function onGlobalDateChange() {
+  allDaySimSummary = {};
+  loadAllDayFixturesList();
+  loadFixturesForDate();
+}
+
+async function verifyTheOddsApiKey() {
+  var key = getOddsApiKey();
+  var badge = document.getElementById("oddsApiStatusBadge");
+  if (!badge) return;
+  if (!key) {
+    badge.className = "badge warn";
+    badge.textContent = "🎲 The Odds API: Sin clave";
+    return;
+  }
   try {
-    var data = await apiGet("/status");
-    if (data && data.response && data.response.account) {
-      var acc = data.response.account;
-      var sub = data.response.subscription;
-      var req = data.response.requests;
-      var rem = req.limit_day - req.current;
-      badge.className = "badge";
-      badge.textContent = "🟢 API-FOOTBALL CONECTADA (HTTP 200)";
-      qInfo.textContent = (acc.firstname || "Cuenta") + " · Plan " + sub.plan + " · Quedan " + rem.toLocaleString("es-ES") + " / " + req.limit_day.toLocaleString("es-ES") + " pet.";
+    var res = await fetch(ODDS_API_BASE + "/sports/?apiKey=" + encodeURIComponent(key));
+    var rem = res.headers.get("x-requests-remaining");
+    if (res.ok) {
+      badge.className = "badge blue";
+      badge.textContent = "🎲 The Odds API OK · Créd. rest.: " + (rem || "OK");
     } else {
       badge.className = "badge err";
-      badge.textContent = "🔴 API INVÁLIDA O ERROR";
+      badge.textContent = "🔴 The Odds API Error HTTP " + res.status;
     }
   } catch (e) {
-    badge.className = "badge err";
-    badge.textContent = "🔴 SIN CONEXIÓN CON API (" + e.message + ")";
+    badge.className = "badge warn";
+    badge.textContent = "⚠️ The Odds API sin respuesta";
+  }
+}
+
+async function loadAllDayFixturesList() {
+  var date = document.getElementById("dateInput").value;
+  var onlyMain = document.getElementById("onlyMainLeaguesToggle").checked;
+  var statusEl = document.getElementById("batchStatusText");
+  var container = document.getElementById("allDayMatchesContainer");
+  if (!date || !container) return;
+
+  statusEl.textContent = "⏳ Descargando todos los partidos programados para el " + date + "...";
+  try {
+    var data = await apiGet("/fixtures?date=" + date);
+    var rawList = (data && data.response) ? data.response : [];
+    var catalogIds = COMPETITIONS_CATALOG.map(function(c) { return c.id; });
+
+    var filtered = rawList.filter(function(item) {
+      var lid = String(item.league.id);
+      if (onlyMain) {
+        return MAIN_LEAGUE_IDS.indexOf(lid) !== -1;
+      }
+      return catalogIds.indexOf(lid) !== -1;
+    });
+
+    if (activeBatchTypeFilter === "CUPS") {
+      filtered = filtered.filter(function(item) { return CUP_LEAGUE_IDS.indexOf(String(item.league.id)) !== -1; });
+    } else if (activeBatchTypeFilter === "EURO") {
+      filtered = filtered.filter(function(item) { return EURO_LEAGUE_IDS.indexOf(String(item.league.id)) !== -1; });
+    } else if (activeBatchTypeFilter === "DOMESTIC_LEAGUES") {
+      filtered = filtered.filter(function(item) {
+        var lid = String(item.league.id);
+        return CUP_LEAGUE_IDS.indexOf(lid) === -1 && EURO_LEAGUE_IDS.indexOf(lid) === -1;
+      });
+    }
+
+    allDayFixturesData = filtered.map(function(item) {
+      return {
+        id: item.fixture.id,
+        leagueId: String(item.league.id),
+        leagueName: item.league.name,
+        country: item.league.country || "",
+        season: item.league.season || Number(document.getElementById("seasonSelect").value) || 2026,
+        date: item.fixture.date,
+        venue: (item.fixture.venue && item.fixture.venue.name) ? item.fixture.venue.name : "Estadio Oficial",
+        home: { id: item.teams.home.id, name: item.teams.home.name },
+        away: { id: item.teams.away.id, name: item.teams.away.name }
+      };
+    });
+
+    renderAllDayMatchesTable();
+    var recCount = allDayFixturesData.filter(function(f) { return allDaySimSummary[f.id] && allDaySimSummary[f.id].bestPick; }).length;
+    var btnAddAll = document.getElementById("btnBatchAddAllToBasket");
+    if (btnAddAll) {
+      btnAddAll.style.display = "inline-flex";
+      btnAddAll.disabled = recCount === 0;
+      btnAddAll.textContent = recCount > 0
+        ? ("🛒 Añadir TODAS las Recomendadas (" + recCount + ") a Cesta")
+        : "🛒 Añadir TODAS las Recomendadas (0)";
+    }
+    statusEl.textContent = "📋 " + allDayFixturesData.length + " partidos listos para descarga y simulación simultánea (" + date + ").";
+  } catch (e) {
+    statusEl.textContent = "⚠️ Error cargando cartelera del día: " + e.message;
+  }
+}
+
+function setBatchTypeFilter(filterKey, btn) {
+  activeBatchTypeFilter = filterKey;
+  document.querySelectorAll(".batch-type-pill").forEach(function(b) { b.classList.remove("active"); });
+  if (btn) btn.classList.add("active");
+  loadAllDayFixturesList();
+}
+
+function renderAllDayMatchesTable() {
+  var container = document.getElementById("allDayMatchesContainer");
+  if (!container) return;
+
+  var filterBarHtml = '<div class="pill-filter" style="margin-bottom:10px;">' +
+    '<button class="pill-btn batch-type-pill ' + (activeBatchTypeFilter === "ALL" ? "active" : "") + '" onclick="setBatchTypeFilter(\'ALL\', this)">Todos del Filtro</button>' +
+    '<button class="pill-btn batch-type-pill ' + (activeBatchTypeFilter === "DOMESTIC_LEAGUES" ? "active" : "") + '" onclick="setBatchTypeFilter(\'DOMESTIC_LEAGUES\', this)">🏆 Ligas Nacionales</button>' +
+    '<button class="pill-btn batch-type-pill ' + (activeBatchTypeFilter === "CUPS" ? "active" : "") + '" onclick="setBatchTypeFilter(\'CUPS\', this)">🏅 Copas Nacionales</button>' +
+    '<button class="pill-btn batch-type-pill ' + (activeBatchTypeFilter === "EURO" ? "active" : "") + '" onclick="setBatchTypeFilter(\'EURO\', this)">🌍 Competiciones Europeas</button>' +
+  '</div>';
+
+  if (!allDayFixturesData.length) {
+    container.innerHTML = filterBarHtml + '<div style="color:var(--muted);padding:16px;text-align:center;">No hay partidos programados en esta fecha con el filtro actual. Prueba desactivar «Solo Ligas Principales», cambiar el tipo de torneo o mover la fecha con ◀ ▶.</div>';
+    return;
+  }
+
+  var grouped = {};
+  allDayFixturesData.forEach(function(f) {
+    var gKey = f.country + " · " + f.leagueName + " (" + f.leagueId + ")";
+    if (!grouped[gKey]) grouped[gKey] = [];
+    grouped[gKey].push(f);
+  });
+
+  var html = filterBarHtml;
+  Object.keys(grouped).forEach(function(gTitle) {
+    var list = grouped[gTitle];
+    html += '<div class="market-group-card">' +
+      '<div class="market-group-title"><span>' + gTitle + '</span><span style="font-size:11px;color:var(--muted);">' + list.length + ' partidos</span></div>' +
+      '<table><thead><tr><th>Hora</th><th>Encuentro</th><th>1 / X / 2 (xG)</th><th>O2.5 / BTTS</th><th>Mejor Apuesta TOP</th><th>Acciones</th></tr></thead><tbody>';
+
+    list.forEach(function(f) {
+      var timeStr = f.date ? f.date.slice(11, 16) : "--:--";
+      var sum = allDaySimSummary[f.id];
+      var col1x2 = '<span style="color:var(--muted);">Pendiente</span>';
+      var colGoals = '—';
+      var colTop = '—';
+      var basketBtn = '';
+
+      if (sum && sum.error) {
+        col1x2 = '<span style="color:#f87171;">Error: ' + sum.error + '</span>';
+      } else if (sum && sum.sim) {
+        var s = sum.sim;
+        col1x2 = '<strong>' + Math.round(s.pHome * 100) + '%</strong> / ' + Math.round(s.pDraw * 100) + '% / <strong>' + Math.round(s.pAway * 100) + '%</strong>' +
+                 '<div style="font-size:11px;color:#34d399;">xG: ' + s.xgH.toFixed(2) + ' - ' + s.xgA.toFixed(2) + '</div>';
+        colGoals = 'O2.5: <strong>' + Math.round(s.pOver25 * 100) + '%</strong><div style="font-size:11px;color:var(--muted);">BTTS: ' + Math.round(s.pBtts * 100) + '%</div>';
+        if (sum.bestPick) {
+          var bp = sum.bestPick;
+          var oddDisp = bp.odd ? ('@' + bp.odd.toFixed(2)) : ('Justa @' + bp.fairOdd.toFixed(2));
+          var useOdd = bp.odd || Number(bp.fairOdd.toFixed(2));
+          colTop = '<strong style="color:#34d399;">' + bp.marketLabel + '</strong><div style="font-size:11px;color:var(--muted);">Prob: ' + (bp.prob * 100).toFixed(1) + '% · ' + oddDisp + '</div>';
+          if (sum.bestExploit) {
+            colTop += '<div style="font-size:10.5px;color:#c4b5fd;margin-top:2px;">💎 Explotar: ' + sum.bestExploit.marketLabel + ' (+' + (sum.bestExploit.ev * 100).toFixed(1) + '% EV @' + sum.bestExploit.odd.toFixed(2) + ')</div>';
+          }
+          basketBtn = '<button class="btn btn-xs btn-primary" onclick="addCatalogItemToBasket(' + f.id + ', \'' + bp.key + '\', ' + bp.prob + ', ' + useOdd + ', \'' + bp.marketLabel.replace(/'/g, "") + '\', \'' + bp.source.replace(/'/g, "") + '\')">+ Cesta</button> ';
+        } else {
+          colTop = '<span style="color:var(--muted);">Sin pick &gt;65% y ≤@2.20</span>';
+          if (sum.bestExploit) {
+            colTop += '<div style="font-size:10.5px;color:#c4b5fd;margin-top:2px;">💎 Explotar: ' + sum.bestExploit.marketLabel + ' (+' + (sum.bestExploit.ev * 100).toFixed(1) + '% EV @' + sum.bestExploit.odd.toFixed(2) + ')</div>';
+          }
+        }
+      }
+
+      html += '<tr>' +
+        '<td>' + timeStr + '</td>' +
+        '<td><strong>' + f.home.name + ' vs ' + f.away.name + '</strong><div style="font-size:11px;color:var(--muted);">#' + f.id + ' · ' + f.venue + '</div></td>' +
+        '<td>' + col1x2 + '</td>' +
+        '<td>' + colGoals + '</td>' +
+        '<td>' + colTop + '</td>' +
+        '<td>' + basketBtn + '<button class="btn btn-xs btn-blue" onclick="openMatchDetailFromBatch(' + f.id + ')">Detalle</button></td>' +
+      '</tr>';
+    });
+
+    html += '</tbody></table></div>';
+  });
+
+  container.innerHTML = html;
+}
+
+async function fetchRawBundleForFixture(f, onSubProgress) {
+  if (rawBundleCache[f.id]) return rawBundleCache[f.id];
+
+  var results = await Promise.all([
+    apiGet("/fixtures?team=" + f.home.id + "&last=10"),
+    apiGet("/fixtures?team=" + f.away.id + "&last=10"),
+    apiGetSafe("/fixtures/headtohead?h2h=" + f.home.id + "-" + f.away.id + "&last=5", { response: [] }),
+    apiGetSafe("/injuries?fixture=" + f.id, { response: [] }),
+    apiGetSafe("/odds?fixture=" + f.id + "&bookmaker=8", { response: [] }),
+    apiGetSafe("/standings?league=" + f.leagueId + "&season=" + (f.season || 2026), { response: [] }),
+    apiGetSafe("/teams/statistics?league=" + f.leagueId + "&season=" + (f.season || 2026) + "&team=" + f.home.id, { response: null }),
+    apiGetSafe("/teams/statistics?league=" + f.leagueId + "&season=" + (f.season || 2026) + "&team=" + f.away.id, { response: null }),
+    fetchTheOddsApiLeagueEvents(f.leagueId)
+  ]);
+
+  if (onSubProgress) onSubProgress(45);
+
+  var homeLast = results[0].response || [];
+  var awayLast = results[1].response || [];
+  var h2hRaw = results[2].response || [];
+  var injRaw = results[3].response || [];
+  var oddsRaw = results[4].response || [];
+  var standingsRaw = results[5].response || [];
+  var homeSeasonStats = results[6].response || null;
+  var awaySeasonStats = results[7].response || null;
+  var oddsEvents = results[8];
+
+  var homeIds = homeLast.slice(0, 5).map(function(m) { return m.fixture.id; });
+  var awayIds = awayLast.slice(0, 5).map(function(m) { return m.fixture.id; });
+  var allStatIds = homeIds.concat(awayIds);
+
+  var statsMap = {};
+  var playerAgg = {};
+
+  for (var i = 0; i < allStatIds.length; i++) {
+    var fid = allStatIds[i];
+    var stRes = await apiGetSafe("/fixtures/statistics?fixture=" + fid, { response: [] });
+    statsMap[fid] = stRes.response || [];
+    if (i < 3 || (i >= homeIds.length && i < homeIds.length + 2)) {
+      var plRes = await apiGetSafe("/fixtures/players?fixture=" + fid, { response: [] });
+      extractPlayersFromFixture(plRes.response || [], f.home.id, f.away.id, f.home.name, f.away.name, playerAgg);
+    }
+    if (onSubProgress) {
+      onSubProgress(45 + Math.round(((i + 1) / Math.max(1, allStatIds.length)) * 50));
+    }
+  }
+
+  var homeMatches = parseTeamMatches(homeLast, f.home.id, statsMap);
+  var awayMatches = parseTeamMatches(awayLast, f.away.id, statsMap);
+  var baseB365 = parseBet365FullMarkets(oddsRaw);
+  var extOdds = extractTheOddsApiMatchOdds(oddsEvents, f.home.name, f.away.name);
+  var mergedOdds = extOdds ? mergeTheOddsWithBet365(baseB365, extOdds) : baseB365;
+  var squadProfile = computeMatchSquadProfile(f, standingsRaw, homeSeasonStats, awaySeasonStats, homeMatches, awayMatches);
+
+  var bundle = {
+    fixtureId: f.id,
+    homeMatches: homeMatches,
+    awayMatches: awayMatches,
+    h2h: parseH2H(h2hRaw),
+    injuries: parseInjuries(injRaw),
+    players: Object.values(playerAgg).slice(0, 18),
+    bet365Full: mergedOdds,
+    squadProfile: squadProfile
+  };
+
+  rawBundleCache[f.id] = bundle;
+  return bundle;
+}
+
+async function fetchAndSimulateSingleMatchForBatch(f) {
+  try {
+    var bundle = await fetchRawBundleForFixture(f, null);
+    var sim = executeOneMillionSimulations(bundle, f);
+    var catalog = buildFullMarketCatalog(f, bundle, sim);
+    var topRecs = evaluateTopRealisticPicks(catalog);
+    var exploitRecs = evaluateExploitValuePicks(catalog);
+    allDaySimSummary[f.id] = {
+      sim: sim,
+      bestPick: topRecs.length ? topRecs[0] : null,
+      bestExploit: exploitRecs.length ? exploitRecs[0] : null,
+      error: null
+    };
+  } catch (err) {
+    allDaySimSummary[f.id] = {
+      sim: null,
+      bestPick: null,
+      bestExploit: null,
+      error: err && err.message ? err.message : "Failed to fetch"
+    };
+  }
+}
+
+async function downloadAndSimulateAllDayMatches(onlyFailed) {
+  if (isBatchRunning || !allDayFixturesData.length) return;
+  isBatchRunning = true;
+  var btn = document.getElementById("btnBatchSimulateAll");
+  var btnAddAll = document.getElementById("btnBatchAddAllToBasket");
+  var wrap = document.getElementById("batchProgressWrap");
+  var bar = document.getElementById("batchProgressBar");
+  var statusEl = document.getElementById("batchStatusText");
+
+  if (btn) btn.disabled = true;
+  if (wrap) wrap.style.display = "block";
+  if (bar) bar.style.width = "2%";
+
+  var targets = onlyFailed
+    ? allDayFixturesData.filter(function(f) { return allDaySimSummary[f.id] && allDaySimSummary[f.id].error; })
+    : allDayFixturesData;
+
+  var t0 = Date.now();
+  var completed = 0;
+
+  for (var i = 0; i < targets.length; i++) {
+    var f = targets[i];
+    statusEl.innerHTML = "⏳ Procesando partido <strong>" + (i + 1) + " / " + targets.length + "</strong>: " + f.home.name + " vs " + f.away.name + "...";
+    await fetchAndSimulateSingleMatchForBatch(f);
+    completed++;
+    if (bar) bar.style.width = Math.round((completed / targets.length) * 100) + "%";
+    renderAllDayMatchesTable();
+  }
+
+  var elapsedSec = ((Date.now() - t0) / 1000).toFixed(1);
+  var okCount = allDayFixturesData.filter(function(f) { return allDaySimSummary[f.id] && allDaySimSummary[f.id].sim; }).length;
+  var errCount = allDayFixturesData.filter(function(f) { return allDaySimSummary[f.id] && allDaySimSummary[f.id].error; }).length;
+  var recCount = allDayFixturesData.filter(function(f) { return allDaySimSummary[f.id] && allDaySimSummary[f.id].bestPick; }).length;
+  var totalSims = okCount * getConfiguredSimCount();
+
+  if (btnAddAll) {
+    btnAddAll.style.display = "inline-flex";
+    btnAddAll.disabled = recCount === 0;
+    btnAddAll.textContent = recCount > 0
+      ? ("🛒 Añadir TODAS las Recomendadas (" + recCount + ") a Cesta")
+      : "🛒 Añadir TODAS las Recomendadas (0)";
+  }
+
+  var retryHtml = errCount > 0
+    ? ' <span style="color:#f87171;">(' + errCount + ' con error de red)</span> <button class="btn btn-xs btn-danger" onclick="downloadAndSimulateAllDayMatches(true)">🔄 Reintentar Fallidos</button>'
+    : '';
+
+  statusEl.innerHTML = "✅ <strong>¡Lote completado!</strong> " + okCount + " partidos simulados (" + totalSims.toLocaleString("es-ES") + " simulaciones totales en " + elapsedSec + " s) · <strong>" + recCount + " apuestas TOP (&gt;65%, @1.15–@2.20)</strong> detectadas." + retryHtml;
+  document.getElementById("dataOriginBadge").className = "badge";
+  document.getElementById("dataOriginBadge").textContent = "🛡️ Batch Real · " + okCount + " partidos simulados";
+
+  isBatchRunning = false;
+  if (btn) btn.disabled = false;
+  verifyApiKey();
+}
+
+function addAllDayRecommendedToBasket() {
+  var added = 0;
+  allDayFixturesData.forEach(function(f) {
+    var sum = allDaySimSummary[f.id];
+    if (!sum || !sum.bestPick) return;
+    var bp = sum.bestPick;
+    var useOdd = bp.odd || Number(bp.fairOdd.toFixed(2));
+    addToBasket({
+      id: f.id + "_" + bp.key,
+      fixtureId: f.id,
+      matchName: f.home.name + " vs " + f.away.name,
+      marketLabel: bp.marketLabel,
+      prob: bp.prob,
+      odd: useOdd,
+      source: bp.source
+    });
+    added++;
+  });
+  var toast = document.getElementById("basketToast");
+  if (toast) {
+    toast.textContent = added > 0
+      ? ("🛒 Combinada creada con " + added + " selecciones TOP de la jornada.")
+      : "⚠️ No hay selecciones TOP recomendadas (>65% y @1.15–@2.20) en el lote.";
+    setTimeout(function() { toast.textContent = ""; }, 3500);
+  }
+}
+
+async function openMatchDetailFromBatch(fixtureId) {
+  var f = allDayFixturesData.find(function(x) { return x.id === fixtureId; });
+  if (!f) return;
+  switchMainSection("secSearch", document.getElementById("navBtnSearch"));
+  var leagueSel = document.getElementById("leagueSelect");
+  if (leagueSel) {
+    populateLeaguesDropdown("");
+    leagueSel.value = f.leagueId;
+  }
+  if (!fixturesData.some(function(x) { return x.id === f.id; })) {
+    fixturesData = allDayFixturesData.filter(function(x) { return x.leagueId === f.leagueId; });
+  }
+  selectFixture(f.id);
+  if (!rawBundleCache[f.id]) {
+    await analyzeSelectedFixture();
   }
 }
 
 async function loadFixturesForDate() {
-  var league = document.getElementById("leagueSelect").value;
-  var date = document.getElementById("dateInput").value;
-  var season = document.getElementById("seasonSelect").value;
+  var leagueSel = document.getElementById("leagueSelect");
+  var dateInp = document.getElementById("dateInput");
+  var seasonSel = document.getElementById("seasonSelect");
+  if (!leagueSel || !dateInp || !seasonSel) return;
+
+  var league = leagueSel.value;
+  var date = dateInp.value;
+  var season = seasonSel.value;
   setProgress(25);
-  setLog("Descargando partidos reales del servidor para " + date + "...");
+  setLog("Consultando partidos de la competición seleccionada para " + date + "...");
   try {
     var data = await apiGet("/fixtures?league=" + league + "&season=" + season + "&date=" + date);
     setProgress(100);
-    var list = data && data.response ? data.response : [];
+    var list = (data && data.response) ? data.response : [];
     fixturesData = list.map(function(item) {
       return {
         id: item.fixture.id,
-        leagueId: league,
-        season: season,
+        leagueId: String(league),
+        season: Number(season),
         date: item.fixture.date,
-        venue: item.fixture.venue && item.fixture.venue.name ? item.fixture.venue.name : "Estadio Oficial",
+        venue: (item.fixture.venue && item.fixture.venue.name) ? item.fixture.venue.name : "Estadio Oficial",
         leagueName: item.league.name,
         home: { id: item.teams.home.id, name: item.teams.home.name },
         away: { id: item.teams.away.id, name: item.teams.away.name }
       };
     });
-    document.getElementById("dataOriginBadge").className = "badge";
-    document.getElementById("dataOriginBadge").textContent = "🛡️ SERVIDOR REAL · " + fixturesData.length + " partidos";
     renderFixturesList();
     if (fixturesData.length > 0) {
       selectFixture(fixturesData[0].id);
-      setLog("Cargados " + fixturesData.length + " partidos reales. Pulsa «Descargar Datos Brutos & Simular 1.000.000» para analizar.");
+      setLog("Cargados " + fixturesData.length + " partidos en Búsqueda General.");
     } else {
       document.getElementById("matchTitle").textContent = "Sin partidos en esta fecha";
-      document.getElementById("matchSubtitle").textContent = "Cambia de jornada con ◀ ▶ o elige otra competición";
-      document.getElementById("squadComparisonBanner").style.display = "none";
-      setLog("0 partidos programados en esta competición para el " + date + ".");
+      document.getElementById("matchSubtitle").textContent = "Cambia de fecha o usa «Todos los Partidos del Día»";
     }
   } catch (e) {
     setProgress(100);
@@ -1004,16 +1560,17 @@ async function loadFixturesForDate() {
 
 function renderFixturesList() {
   var box = document.getElementById("fixturesList");
+  if (!box) return;
   if (!fixturesData.length) {
-    box.innerHTML = '<div style="color:var(--muted);font-size:12.5px;padding:10px 0;">No hay partidos programados para la fecha seleccionada. Usa ◀ ▶ para cambiar de día.</div>';
+    box.innerHTML = '<div style="color:var(--muted);font-size:12.5px;padding:10px 0;">No hay partidos programados para esta liga y fecha.</div>';
     return;
   }
   box.innerHTML = fixturesData.map(function(f) {
     var active = f.id === selectedFixtureId ? "active" : "";
-    var timeStr = f.date.slice(11, 16) || "20:00";
-    var cached = simResultCache[f.id] ? "✅ 1M Sims (" + simResultCache[f.id].elapsedMs + " ms)" : "🌐 Listo para descargar";
+    var timeStr = f.date ? f.date.slice(11, 16) : "20:00";
+    var cached = rawBundleCache[f.id] ? "✅ Simulado" : "🌐 Pendiente";
     return '<div class="fixture-item ' + active + '" onclick="selectFixture(' + f.id + ')">' +
-      '<div class="fixture-meta"><span>' + timeStr + ' · ID #' + f.id + '</span><span>' + cached + '</span></div>' +
+      '<div class="fixture-meta"><span>' + timeStr + ' · #' + f.id + '</span><span>' + cached + '</span></div>' +
       '<div class="fixture-teams">' + f.home.name + ' vs ' + f.away.name + '</div>' +
       '<div style="font-size:11px;color:var(--muted);">' + f.venue + '</div>' +
     '</div>';
@@ -1028,197 +1585,34 @@ function selectFixture(id) {
   document.getElementById("matchTitle").textContent = f.home.name + " vs " + f.away.name;
   document.getElementById("matchSubtitle").textContent = f.leagueName + " · " + f.venue + " · Fixture #" + f.id;
   if (rawBundleCache[id]) {
-    recomputeAndRender(false);
+    recomputeAndRender();
   } else {
     document.getElementById("squadComparisonBanner").style.display = "none";
-    document.getElementById("topSummaryBanner").innerHTML = 'Pulsa <strong>«⚡ Descargar Datos Brutos & Simular 1.000.000»</strong> arriba a la derecha para ingerir los últimos 10 partidos, estadísticas reales, nivel de plantilla, bajas, jugadores y cuotas de Bet365 (#8) antes de ejecutar el millón de simulaciones.';
+    document.getElementById("topSummaryBanner").innerHTML = "Pulsa <strong>«⚡ Descargar Datos & Simular»</strong> para descargar estadísticas reales, bajas, clasificación y cuotas de Bet365.";
     document.getElementById("topRealisticList").innerHTML = "";
     document.getElementById("allMarketsContainer").innerHTML = "";
     document.getElementById("simKpis").innerHTML = "";
-    document.getElementById("statsTableBody").innerHTML = "";
-    document.getElementById("topScoresBody").innerHTML = "";
   }
-}
-
-// ==========================================
-// CÁLCULO DE RATING DE PLANTILLA (SQUAD TIER)
-// ==========================================
-function lookupStaticSquadRating(teamName) {
-  if (!teamName) return null;
-  var norm = teamName.toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9\s/-]/g, "").trim();
-  if (SQUAD_TIER_DB[norm] !== undefined) return SQUAD_TIER_DB[norm];
-
-  var keys = Object.keys(SQUAD_TIER_DB);
-  for (var i = 0; i < keys.length; i++) {
-    if (norm.indexOf(keys[i]) !== -1 || keys[i].indexOf(norm) !== -1) {
-      return SQUAD_TIER_DB[keys[i]];
-    }
-  }
-  return null;
-}
-
-function classifySquadTierLabel(rating) {
-  if (rating >= 91) return { label: "👑 Élite Continental", color: "#c4b5fd" };
-  if (rating >= 84) return { label: "⭐ Top Liga / Europa", color: "#34d399" };
-  if (rating >= 77) return { label: "🛡️ Competitivo 1.ª Div.", color: "#93c5fd" };
-  return { label: "⚔️ Modesto / Ascenso", color: "#fbbf24" };
-}
-
-function computeSquadProfile(teamObj, standingEntry, teamStatsObj, recentMatches) {
-  var staticR = lookupStaticSquadRating(teamObj.name);
-  var dynamicR = 74;
-  var sourceDetail = "Base estructural + rendimiento real";
-
-  if (standingEntry && standingEntry.rank) {
-    var totalTeams = standingEntry.totalTeams || 20;
-    var rankPct = 1 - ((standingEntry.rank - 1) / Math.max(1, totalTeams - 1));
-    var ppg = standingEntry.played > 0 ? (standingEntry.points / standingEntry.played) : 1.2;
-    dynamicR = 66 + (rankPct * 16) + ((ppg - 1.2) * 5);
-    sourceDetail = "Posición #" + standingEntry.rank + "/" + totalTeams + " (" + standingEntry.points + " pts)";
-  } else if (teamStatsObj && teamStatsObj.fixtures && teamStatsObj.fixtures.played && teamStatsObj.fixtures.played.total > 0) {
-    var played = teamStatsObj.fixtures.played.total;
-    var wins = teamStatsObj.fixtures.wins.total || 0;
-    var winRate = wins / played;
-    dynamicR = 68 + winRate * 22;
-    sourceDetail = "Rendimiento temporada (" + Math.round(winRate * 100) + "% victorias)";
-  } else if (recentMatches && recentMatches.length) {
-    var pts = 0;
-    recentMatches.forEach(function(m) {
-      if (m.gf > m.ga) pts += 3;
-      else if (m.gf === m.ga) pts += 1;
-    });
-    var ppgRecent = pts / recentMatches.length;
-    dynamicR = 68 + (ppgRecent * 5.5);
-  }
-
-  var finalRating;
-  if (staticR !== null) {
-    // 75% calidad estructural histórica de plantilla + 25% rendimiento competitivo actual
-    finalRating = Math.round(staticR * 0.75 + dynamicR * 0.25);
-    sourceDetail = "Plantilla catalogada (" + staticR + ") + " + sourceDetail;
-  } else {
-    finalRating = Math.round(Math.max(60, Math.min(92, dynamicR)));
-  }
-
-  var tierInfo = classifySquadTierLabel(finalRating);
-  return {
-    rating: finalRating,
-    tierLabel: tierInfo.label,
-    tierColor: tierInfo.color,
-    sourceDetail: sourceDetail
-  };
 }
 
 async function analyzeSelectedFixture() {
   var f = fixturesData.find(function(x) { return x.id === selectedFixtureId; });
   if (!f) return;
-  setProgress(10);
-  setLog("Paso 1/3: Descargando últimos 10 partidos brutos, H2H (5), clasificación, bajas y cuotas Bet365 (#8)...");
+  setProgress(15);
+  setLog("Descargando datos brutos reales y ejecutando simulación para " + f.home.name + " vs " + f.away.name + "...");
   try {
-    var results = await Promise.all([
-      apiGet("/fixtures?team=" + f.home.id + "&last=10"),
-      apiGet("/fixtures?team=" + f.away.id + "&last=10"),
-      apiGet("/fixtures/headtohead?h2h=" + f.home.id + "-" + f.away.id + "&last=5"),
-      apiGet("/injuries?fixture=" + f.id),
-      apiGet("/odds?fixture=" + f.id + "&bookmaker=8"),
-      apiGet("/standings?league=" + f.leagueId + "&season=" + f.season),
-      apiGet("/teams/statistics?league=" + f.leagueId + "&season=" + f.season + "&team=" + f.home.id),
-      apiGet("/teams/statistics?league=" + f.leagueId + "&season=" + f.season + "&team=" + f.away.id)
-    ]);
-    setProgress(40);
-    setLog("Paso 2/3: Descargando estadísticas brutas partido a partido (/fixtures/statistics y /players)...");
-
-    var homeLast = results[0].response || [];
-    var awayLast = results[1].response || [];
-    var h2hRaw = results[2].response || [];
-    var injRaw = results[3].response || [];
-    var oddsRaw = results[4].response || [];
-    var standingsRaw = results[5].response || [];
-    var homeTeamStats = results[6].response || null;
-    var awayTeamStats = results[7].response || null;
-
-    var homeStanding = extractTeamStanding(standingsRaw, f.home.id);
-    var awayStanding = extractTeamStanding(standingsRaw, f.away.id);
-
-    var homeIds = homeLast.slice(0, 6).map(function(m) { return m.fixture.id; });
-    var awayIds = awayLast.slice(0, 6).map(function(m) { return m.fixture.id; });
-    var allStatIds = homeIds.concat(awayIds);
-
-    var statsMap = {};
-    var playerAgg = {};
-
-    for (var i = 0; i < allStatIds.length; i++) {
-      var fid = allStatIds[i];
-      var stRes = await apiGet("/fixtures/statistics?fixture=" + fid);
-      statsMap[fid] = stRes.response || [];
-      if (i < 4 || (i >= homeIds.length && i < homeIds.length + 2)) {
-        var plRes = await apiGet("/fixtures/players?fixture=" + fid);
-        extractPlayersFromFixture(plRes.response || [], f.home.id, f.away.id, f.home.name, f.away.name, playerAgg);
-      }
-      setProgress(40 + Math.round(((i + 1) / allStatIds.length) * 50));
-    }
-
-    var homeMatchesParsed = parseTeamMatches(homeLast, f.home.id, statsMap);
-    var awayMatchesParsed = parseTeamMatches(awayLast, f.away.id, statsMap);
-    var parsedOdds = parseBet365FullMarkets(oddsRaw);
-
-    var homeSquad = computeSquadProfile(f.home, homeStanding, homeTeamStats, homeMatchesParsed);
-    var awaySquad = computeSquadProfile(f.away, awayStanding, awayTeamStats, awayMatchesParsed);
-
-    var bundle = {
-      fixtureId: f.id,
-      homeMatches: homeMatchesParsed,
-      awayMatches: awayMatchesParsed,
-      h2h: parseH2H(h2hRaw),
-      injuries: parseInjuries(injRaw),
-      players: Object.values(playerAgg).slice(0, 20),
-      bet365: parsedOdds,
-      homeSquad: homeSquad,
-      awaySquad: awaySquad
-    };
-
-    rawBundleCache[f.id] = bundle;
-    setProgress(95);
-    setLog("Paso 3/3: Ejecutando 1.000.000 de simulaciones con ponderación de plantilla...");
-
-    setTimeout(function() {
-      recomputeAndRender(true);
-      setProgress(100);
-      var sim = simResultCache[f.id];
-      document.getElementById("dataOriginBadge").className = "badge";
-      document.getElementById("dataOriginBadge").textContent = "🛡️ 100% DATOS REALES · Fixture #" + f.id;
-      document.getElementById("simPerfBadge").textContent = "⚡ 1.000.000 Sims en " + sim.elapsedMs + " ms";
-      setLog("✅ Completado: Datos brutos + Nivel de Plantilla + 1.000.000 simulaciones en " + sim.elapsedMs + " ms.");
-      renderFixturesList();
-      verifyApiKey();
-    }, 20);
+    await fetchRawBundleForFixture(f, function(pct) { setProgress(pct); });
+    setProgress(100);
+    document.getElementById("dataOriginBadge").className = "badge";
+    document.getElementById("dataOriginBadge").textContent = "🛡️ Datos Reales · Fixture #" + f.id;
+    setLog("✅ Simulación completada para " + f.home.name + " vs " + f.away.name + ".");
+    renderFixturesList();
+    recomputeAndRender();
+    verifyApiKey();
   } catch (e) {
     setProgress(100);
-    setLog("❌ Error descargando datos brutos: " + e.message);
+    setLog("❌ Error descargando datos: " + e.message);
   }
-}
-
-function extractTeamStanding(standingsResp, teamId) {
-  if (!standingsResp || !standingsResp.length || !standingsResp[0].league || !standingsResp[0].league.standings) {
-    return null;
-  }
-  var groups = standingsResp[0].league.standings;
-  for (var g = 0; g < groups.length; g++) {
-    var table = groups[g] || [];
-    for (var r = 0; r < table.length; r++) {
-      if (table[r].team && table[r].team.id === teamId) {
-        return {
-          rank: table[r].rank,
-          points: table[r].points,
-          played: table[r].all ? table[r].all.played : 0,
-          totalTeams: table.length
-        };
-      }
-    }
-  }
-  return null;
 }
 
 function getStatVal(teamStatsArr, typeName) {
@@ -1226,9 +1620,7 @@ function getStatVal(teamStatsArr, typeName) {
   for (var i = 0; i < teamStatsArr.statistics.length; i++) {
     if (teamStatsArr.statistics[i].type === typeName) {
       var v = teamStatsArr.statistics[i].value;
-      if (v === null || v === undefined) return null;
-      var num = Number(String(v).replace("%", ""));
-      return isNaN(num) ? null : num;
+      return v === null || v === undefined ? 0 : Number(String(v).replace("%", "")) || 0;
     }
   }
   return null;
@@ -1237,9 +1629,15 @@ function getStatVal(teamStatsArr, typeName) {
 function parseTeamMatches(list, teamId, statsMap) {
   return list.map(function(m) {
     var isHome = m.teams.home.id === teamId;
-    var gf = isHome ? (m.goals.home !== null ? m.goals.home : 0) : (m.goals.away !== null ? m.goals.away : 0);
-    var ga = isHome ? (m.goals.away !== null ? m.goals.away : 0) : (m.goals.home !== null ? m.goals.home : 0);
+    var gf = isHome ? (m.goals.home || 0) : (m.goals.away || 0);
+    var ga = isHome ? (m.goals.away || 0) : (m.goals.home || 0);
     var opp = isHome ? m.teams.away.name : m.teams.home.name;
+    var lId = m.league ? m.league.id : null;
+    var lName = m.league ? m.league.name : "Liga";
+    var compFactor = getCompetitionStrengthFactor(lId, lName);
+    var adjGf = gf * compFactor;
+    var adjGa = ga / Math.max(0.55, compFactor);
+
     var stList = statsMap[m.fixture.id] || [];
     var mySt = stList.find(function(s) { return s.team && s.team.id === teamId; });
     var shots = getStatVal(mySt, "Total Shots");
@@ -1249,14 +1647,17 @@ function parseTeamMatches(list, teamId, statsMap) {
     var yc = getStatVal(mySt, "Yellow Cards");
     var rc = getStatVal(mySt, "Red Cards");
     var off = getStatVal(mySt, "Offsides");
-    var xg = getStatVal(mySt, "expected_goals");
+
     return {
       date: m.fixture.date.slice(0, 10),
-      isHome: isHome,
       opponent: opp,
+      leagueId: lId,
+      leagueName: lName,
+      compFactor: compFactor,
       gf: gf,
       ga: ga,
-      xg: xg,
+      adjGf: adjGf,
+      adjGa: adjGa,
       shots: shots,
       sot: sot,
       corners: corners,
@@ -1289,9 +1690,9 @@ function parseInjuries(list) {
     out.push({
       team: item.team ? item.team.name : "Equipo",
       player: name,
-      reason: item.player && item.player.reason ? item.player.reason : "Baja confirmada",
-      impactAtt: -0.028,
-      impactDef: 0.028
+      reason: item.player && item.player.reason ? item.player.reason : "Baja médica",
+      impactAtt: -0.025,
+      impactDef: 0.025
     });
   });
   return out;
@@ -1307,10 +1708,9 @@ function extractPlayersFromFixture(resp, homeId, awayId, homeName, awayName, agg
       if (!st || !st.games || !st.games.minutes || st.games.minutes < 20) return;
       var key = tid + "_" + p.player.id;
       if (!agg[key]) {
-        agg[key] = { team: tName, name: p.player.name, mins: 0, shots: 0, sot: 0, fCom: 0, fDrawn: 0, apps: 0 };
+        agg[key] = { team: tName, name: p.player.name, mins: 0, shots: 0, sot: 0, fCom: 0, fDrawn: 0 };
       }
       agg[key].mins += st.games.minutes;
-      agg[key].apps += 1;
       agg[key].shots += st.shots && st.shots.total ? st.shots.total : 0;
       agg[key].sot += st.shots && st.shots.on ? st.shots.on : 0;
       agg[key].fCom += st.fouls && st.fouls.committed ? st.fouls.committed : 0;
@@ -1328,19 +1728,15 @@ function extractPlayersFromFixture(resp, homeId, awayId, homeName, awayName, agg
 }
 
 function parseBet365FullMarkets(resp) {
-  var oddsMap = {};
-  var exactScoreOdds = {};
-  var source = "API-Football · Bet365 (#8) — Sin cuotas publicadas aún";
-
+  var markets = {};
   if (!resp || !resp.length) {
-    return { source: source, oddsMap: oddsMap, exactScoreOdds: exactScoreOdds };
+    return { source: "API-Football Bet365 (#8) — Sin mercado publicado", markets: markets };
   }
   var bookmakers = resp[0].bookmakers || [];
   var b365 = bookmakers.find(function(b) { return Number(b.id) === 8; });
   if (!b365) {
-    return { source: source, oddsMap: oddsMap, exactScoreOdds: exactScoreOdds };
+    return { source: "API-Football Bet365 (#8) — Sin mercado publicado", markets: markets };
   }
-  source = "API-Football · Bet365 (#8) Directo";
 
   (b365.bets || []).forEach(function(bet) {
     var bid = Number(bet.id);
@@ -1349,141 +1745,389 @@ function parseBet365FullMarkets(resp) {
 
     if (bid === 1 || bname === "Match Winner") {
       vals.forEach(function(v) {
-        if (v.value === "Home") oddsMap.homeWin = Number(v.odd);
-        if (v.value === "Draw") oddsMap.draw = Number(v.odd);
-        if (v.value === "Away") oddsMap.awayWin = Number(v.odd);
+        if (v.value === "Home") markets["1x2_home"] = Number(v.odd);
+        if (v.value === "Draw") markets["1x2_draw"] = Number(v.odd);
+        if (v.value === "Away") markets["1x2_away"] = Number(v.odd);
       });
-    }
-    if (bid === 12 || bname === "Double Chance") {
+    } else if (bid === 12 || bname === "Double Chance") {
       vals.forEach(function(v) {
-        if (v.value === "Home/Draw") oddsMap.dc1X = Number(v.odd);
-        if (v.value === "Draw/Away") oddsMap.dcX2 = Number(v.odd);
-        if (v.value === "Home/Away") oddsMap.dc12 = Number(v.odd);
+        if (v.value === "Home/Draw") markets["dc_1x"] = Number(v.odd);
+        if (v.value === "Draw/Away") markets["dc_x2"] = Number(v.odd);
+        if (v.value === "Home/Away") markets["dc_12"] = Number(v.odd);
       });
-    }
-    if (bid === 13 || bname === "Home/Away") {
+    } else if (bid === 13 || bname === "Draw No Bet") {
       vals.forEach(function(v) {
-        if (v.value === "Home") oddsMap.dnb1 = Number(v.odd);
-        if (v.value === "Away") oddsMap.dnb2 = Number(v.odd);
+        if (v.value === "Home") markets["dnb_home"] = Number(v.odd);
+        if (v.value === "Away") markets["dnb_away"] = Number(v.odd);
       });
-    }
-    if (bid === 5 || bname === "Goals Over/Under") {
+    } else if (bid === 5 || bname === "Goals Over/Under") {
       vals.forEach(function(v) {
-        var valStr = String(v.value);
-        if (valStr === "Over 0.5") oddsMap.over05 = Number(v.odd);
-        if (valStr === "Under 0.5") oddsMap.under05 = Number(v.odd);
-        if (valStr === "Over 1.5") oddsMap.over15 = Number(v.odd);
-        if (valStr === "Under 1.5") oddsMap.under15 = Number(v.odd);
-        if (valStr === "Over 2.5") oddsMap.over25 = Number(v.odd);
-        if (valStr === "Under 2.5") oddsMap.under25 = Number(v.odd);
-        if (valStr === "Over 3.5") oddsMap.over35 = Number(v.odd);
-        if (valStr === "Under 3.5") oddsMap.under35 = Number(v.odd);
-        if (valStr === "Over 4.5") oddsMap.over45 = Number(v.odd);
-        if (valStr === "Under 4.5") oddsMap.under45 = Number(v.odd);
+        if (v.value === "Over 0.5") markets["ou_over_0_5"] = Number(v.odd);
+        if (v.value === "Under 0.5") markets["ou_under_0_5"] = Number(v.odd);
+        if (v.value === "Over 1.5") markets["ou_over_1_5"] = Number(v.odd);
+        if (v.value === "Under 1.5") markets["ou_under_1_5"] = Number(v.odd);
+        if (v.value === "Over 2.5") markets["ou_over_2_5"] = Number(v.odd);
+        if (v.value === "Under 2.5") markets["ou_under_2_5"] = Number(v.odd);
+        if (v.value === "Over 3.5") markets["ou_over_3_5"] = Number(v.odd);
+        if (v.value === "Under 3.5") markets["ou_under_3_5"] = Number(v.odd);
+        if (v.value === "Over 4.5") markets["ou_over_4_5"] = Number(v.odd);
+        if (v.value === "Under 4.5") markets["ou_under_4_5"] = Number(v.odd);
       });
-    }
-    if (bid === 8 || bname === "Both Teams Score") {
+    } else if (bid === 8 || bname === "Both Teams Score") {
       vals.forEach(function(v) {
-        if (v.value === "Yes") oddsMap.bttsYes = Number(v.odd);
-        if (v.value === "No") oddsMap.bttsNo = Number(v.odd);
+        if (v.value === "Yes") markets["btts_yes"] = Number(v.odd);
+        if (v.value === "No") markets["btts_no"] = Number(v.odd);
       });
-    }
-    if (bid === 16 || bname === "Total - Home") {
+    } else if (bid === 16 || bname === "Total - Home") {
       vals.forEach(function(v) {
-        if (v.value === "Over 0.5") oddsMap.homeOver05 = Number(v.odd);
-        if (v.value === "Over 1.5") oddsMap.homeOver15 = Number(v.odd);
+        if (v.value === "Over 0.5") markets["tg_home_o05"] = Number(v.odd);
+        if (v.value === "Over 1.5") markets["tg_home_o15"] = Number(v.odd);
       });
-    }
-    if (bid === 17 || bname === "Total - Away") {
+    } else if (bid === 17 || bname === "Total - Away") {
       vals.forEach(function(v) {
-        if (v.value === "Over 0.5") oddsMap.awayOver05 = Number(v.odd);
-        if (v.value === "Over 1.5") oddsMap.awayOver15 = Number(v.odd);
+        if (v.value === "Over 0.5") markets["tg_away_o05"] = Number(v.odd);
+        if (v.value === "Over 1.5") markets["tg_away_o15"] = Number(v.odd);
       });
-    }
-    if (bid === 24 || bname === "Result/Both Teams Score") {
+    } else if (bid === 24 || bname === "Results/Both Teams Score") {
       vals.forEach(function(v) {
-        if (v.value === "Home/Yes") oddsMap.combo1Btts = Number(v.odd);
-        if (v.value === "Away/Yes") oddsMap.combo2Btts = Number(v.odd);
+        if (v.value === "Home/Yes") markets["cb_1_btts"] = Number(v.odd);
+        if (v.value === "Away/Yes") markets["cb_2_btts"] = Number(v.odd);
       });
-    }
-    if (bid === 25 || bname === "Double Chance/Total Goals") {
+    } else if (bid === 25 || bname === "Result/Total Goals") {
       vals.forEach(function(v) {
-        if (v.value === "Home/Draw - Over 1.5") oddsMap.combo1XO15 = Number(v.odd);
-        if (v.value === "Draw/Away - Over 1.5") oddsMap.comboX2O15 = Number(v.odd);
+        if (v.value === "Home/Over 1.5") markets["cb_1_o15"] = Number(v.odd);
+        if (v.value === "Away/Over 1.5") markets["cb_2_o15"] = Number(v.odd);
       });
-    }
-    if (bid === 49 || bname === "Total Goals/Both Teams Score") {
+    } else if (bid === 45 || bname === "Corners Over Under") {
       vals.forEach(function(v) {
-        if (v.value === "o/yes 2.5" || v.value === "Over 2.5/Yes") oddsMap.comboO25Btts = Number(v.odd);
+        if (v.value === "Over 7.5") markets["corners_over_7_5"] = Number(v.odd);
+        if (v.value === "Over 8.5") markets["corners_over_8_5"] = Number(v.odd);
+        if (v.value === "Over 9.5") markets["corners_over_9_5"] = Number(v.odd);
       });
-    }
-    if (bid === 45 || bname === "Corners Over Under") {
+    } else if (bid === 80 || bname === "Cards Over/Under") {
       vals.forEach(function(v) {
-        if (v.value === "Over 7.5") oddsMap.cornersOver75 = Number(v.odd);
-        if (v.value === "Under 7.5") oddsMap.cornersUnder75 = Number(v.odd);
-        if (v.value === "Over 8.5") oddsMap.cornersOver85 = Number(v.odd);
-        if (v.value === "Under 8.5") oddsMap.cornersUnder85 = Number(v.odd);
-        if (v.value === "Over 9.5") oddsMap.cornersOver95 = Number(v.odd);
-        if (v.value === "Under 9.5") oddsMap.cornersUnder95 = Number(v.odd);
-        if (v.value === "Over 10.5") oddsMap.cornersOver105 = Number(v.odd);
-        if (v.value === "Under 10.5") oddsMap.cornersUnder105 = Number(v.odd);
+        if (v.value === "Over 2.5") markets["cards_over_2_5"] = Number(v.odd);
+        if (v.value === "Over 3.5") markets["cards_over_3_5"] = Number(v.odd);
+        if (v.value === "Over 4.5") markets["cards_over_4_5"] = Number(v.odd);
       });
-    }
-    if (bid === 80 || bname === "Cards Over/Under") {
+    } else if (bid === 10 || bname === "Exact Score") {
       vals.forEach(function(v) {
-        if (v.value === "Over 2.5") oddsMap.cardsOver25 = Number(v.odd);
-        if (v.value === "Under 2.5") oddsMap.cardsUnder25 = Number(v.odd);
-        if (v.value === "Over 3.5") oddsMap.cardsOver35 = Number(v.odd);
-        if (v.value === "Under 3.5") oddsMap.cardsUnder35 = Number(v.odd);
-        if (v.value === "Over 4.5") oddsMap.cardsOver45 = Number(v.odd);
-        if (v.value === "Under 4.5") oddsMap.cardsUnder45 = Number(v.odd);
-        if (v.value === "Over 5.5") oddsMap.cardsOver55 = Number(v.odd);
-        if (v.value === "Under 5.5") oddsMap.cardsUnder55 = Number(v.odd);
-      });
-    }
-    if (bid === 10 || bname === "Exact Score") {
-      vals.forEach(function(v) {
-        var sc = String(v.value).replace(":", "-").trim();
-        exactScoreOdds[sc] = Number(v.odd);
+        if (v.value && v.value.indexOf(":") !== -1) {
+          markets["cs_" + v.value.replace(":", "-")] = Number(v.odd);
+        }
       });
     }
   });
 
-  return { source: source, oddsMap: oddsMap, exactScoreOdds: exactScoreOdds };
-}
-
-function renderDecayBars() {
-  var lam = Number(document.getElementById("lambdaSlider").value);
-  document.getElementById("lambdaVal").textContent = lam.toFixed(2);
-  var bars = [];
-  for (var i = 0; i < 10; i++) {
-    var w = Math.exp(-lam * i);
-    var pct = Math.round(w * 100);
-    bars.push('<div class="decay-bar" style="height:' + pct + '%" title="Partido -' + i + ': peso ' + pct + '%"></div>');
+  // Auditoría matemática de coherencia de DNB (Ganador Sin Empate):
+  // En Bet365 real, la cuota de DNB nunca puede ser superior ni igual a la cuota 1X2 del mismo equipo.
+  if (markets["1x2_home"] && markets["dnb_home"] && markets["dnb_home"] >= markets["1x2_home"]) {
+    delete markets["dnb_home"];
   }
-  document.getElementById("decayBars").innerHTML = bars.join("");
+  if (markets["1x2_away"] && markets["dnb_away"] && markets["dnb_away"] >= markets["1x2_away"]) {
+    delete markets["dnb_away"];
+  }
+
+  return { source: "API-Football Bet365 (#8)", markets: markets };
 }
 
-function onSquadWeightChange() {
-  document.getElementById("squadWeightVal").textContent = document.getElementById("squadWeightSlider").value + "%";
-  recomputeAndRender(true);
-}
-
-function onTopRuleChange() {
-  document.getElementById("minProbVal").textContent = document.getElementById("minProbSlider").value + "%";
-  document.getElementById("maxOddVal").textContent = "@" + Number(document.getElementById("maxOddSlider").value).toFixed(2);
-  if (selectedFixtureId && rawBundleCache[selectedFixtureId]) {
-    renderAllViews(
-      fixturesData.find(function(x) { return x.id === selectedFixtureId; }),
-      rawBundleCache[selectedFixtureId],
-      simResultCache[selectedFixtureId]
-    );
+async function apiGet(path, retries) {
+  if (retries === undefined) retries = 3;
+  while (activeApiRequests >= MAX_CONCURRENT_API) {
+    await new Promise(function(r) { setTimeout(r, 60); });
+  }
+  var now = Date.now();
+  var waitMs = Math.max(0, (lastApiDispatchTs + MIN_API_GAP_MS) - now);
+  lastApiDispatchTs = now + waitMs;
+  if (waitMs > 0) {
+    await new Promise(function(r) { setTimeout(r, waitMs); });
+  }
+  activeApiRequests++;
+  var key = getApiKey();
+  var url = API_BASE + path;
+  var t0 = Date.now();
+  try {
+    var res = await fetch(url, {
+      method: "GET",
+      headers: { "x-apisports-key": key }
+    });
+    if ((res.status === 429 || res.status >= 500) && retries > 0) {
+      activeApiRequests--;
+      var backoff = (4 - retries) * 1100;
+      await new Promise(function(r) { setTimeout(r, backoff); });
+      return apiGet(path, retries - 1);
+    }
+    var json = await res.json();
+    auditLogs.unshift({
+      timestamp: new Date().toISOString(),
+      provider: "API-Football v3",
+      endpoint: path,
+      httpStatus: res.status,
+      latencyMs: Date.now() - t0,
+      resultsCount: json && json.results ? json.results : 0
+    });
+    if (auditLogs.length > 50) auditLogs.pop();
+    return json;
+  } catch (err) {
+    if (retries > 0) {
+      activeApiRequests--;
+      var netBackoff = (4 - retries) * 1100;
+      await new Promise(function(r) { setTimeout(r, netBackoff); });
+      return apiGet(path, retries - 1);
+    }
+    throw err;
+  } finally {
+    if (activeApiRequests > 0) activeApiRequests--;
   }
 }
 
-function onModelParamChange() {
-  renderDecayBars();
-  recomputeAndRender(true);
+async function apiGetSafe(path, fallbackVal) {
+  try {
+    return await apiGet(path, 2);
+  } catch (e) {
+    return fallbackVal;
+  }
+}
+
+async function verifyApiKey() {
+  var badge = document.getElementById("apiStatusBadge");
+  var qInfo = document.getElementById("quotaInfo");
+  try {
+    var data = await apiGet("/status");
+    if (data && data.response && data.response.account) {
+      var acc = data.response.account;
+      var sub = data.response.subscription;
+      var req = data.response.requests;
+      var rem = req.limit_day - req.current;
+      badge.className = "badge";
+      badge.textContent = "🟢 API-Football OK · HTTP 200";
+      qInfo.textContent = (acc.firstname || "Cuenta") + " · Plan " + sub.plan + " · Quedan " + rem.toLocaleString("es-ES") + " / " + req.limit_day.toLocaleString("es-ES") + " pet.";
+    } else {
+      badge.className = "badge err";
+      badge.textContent = "🔴 API-Football Inválida";
+    }
+  } catch (e) {
+    badge.className = "badge err";
+    badge.textContent = "🔴 Error conexión API-Football";
+  }
+}
+
+async function fetchTheOddsApiLeagueEvents(leagueId) {
+  var key = getOddsApiKey();
+  if (!key) return null;
+  var comp = COMPETITIONS_CATALOG.find(function(c) { return c.id === String(leagueId); });
+  if (!comp || !comp.oddsSport) return null;
+
+  var sportKey = comp.oddsSport;
+  var now = Date.now();
+  if (oddsLeagueCache[sportKey] && (now - oddsLeagueCache[sportKey].ts) < 600000) {
+    return oddsLeagueCache[sportKey].events;
+  }
+  if (oddsInFlight[sportKey]) {
+    return oddsInFlight[sportKey];
+  }
+
+  var t0 = Date.now();
+  var url = ODDS_API_BASE + "/sports/" + sportKey + "/odds/?apiKey=" + encodeURIComponent(key) +
+            "&regions=eu&markets=h2h,totals,spreads&oddsFormat=decimal";
+  oddsInFlight[sportKey] = (async function() {
+    try {
+      var res = await fetch(url);
+      var rem = res.headers.get("x-requests-remaining");
+      var lastCost = res.headers.get("x-requests-last");
+      var json = await res.json();
+      auditLogs.unshift({
+        timestamp: new Date().toISOString(),
+        provider: "The Odds API v4 (Bet365/EU)",
+        endpoint: "/v4/sports/" + sportKey + "/odds",
+        httpStatus: res.status,
+        latencyMs: Date.now() - t0,
+        creditsSpent: lastCost || "2-3",
+        creditsRemaining: rem,
+        eventsCount: Array.isArray(json) ? json.length : 0
+      });
+      if (rem) {
+        var badge = document.getElementById("oddsApiStatusBadge");
+        badge.className = "badge blue";
+        badge.textContent = "🎲 The Odds API OK · Créd. rest.: " + rem;
+      }
+      if (res.ok && Array.isArray(json)) {
+        oddsLeagueCache[sportKey] = { ts: now, events: json };
+        return json;
+      }
+      return null;
+    } catch (e) {
+      return null;
+    } finally {
+      delete oddsInFlight[sportKey];
+    }
+  })();
+
+  return oddsInFlight[sportKey];
+}
+
+function extractTheOddsApiMatchOdds(events, homeName, awayName) {
+  if (!Array.isArray(events) || !events.length) return null;
+  var hNorm = homeName.toLowerCase().slice(0, 6);
+  var aNorm = awayName.toLowerCase().slice(0, 6);
+  var ev = events.find(function(item) {
+    var ih = (item.home_team || "").toLowerCase();
+    var ia = (item.away_team || "").toLowerCase();
+    return (ih.indexOf(hNorm) !== -1 || hNorm.indexOf(ih.slice(0, 6)) !== -1) &&
+           (ia.indexOf(aNorm) !== -1 || aNorm.indexOf(ia.slice(0, 6)) !== -1);
+  });
+  if (!ev || !ev.bookmakers || !ev.bookmakers.length) return null;
+
+  var b365 = ev.bookmakers.find(function(b) { return b.key === "bet365"; });
+  var sourceLabel = b365 ? "The Odds API · Bet365 Real" : ("The Odds API · Consenso EU (" + ev.bookmakers[0].title + ")");
+  var orderedBooks = b365 ? [b365].concat(ev.bookmakers.filter(function(b) { return b.key !== "bet365"; })) : ev.bookmakers;
+
+  var markets = {};
+  function collectMarketValues(mKey, handler) {
+    for (var i = 0; i < orderedBooks.length; i++) {
+      var mk = (orderedBooks[i].markets || []).find(function(m) { return m.key === mKey; });
+      if (mk && mk.outcomes) {
+        handler(mk.outcomes, ev.home_team, ev.away_team);
+        break;
+      }
+    }
+  }
+
+  collectMarketValues("h2h", function(outcomes, hTeam, aTeam) {
+    outcomes.forEach(function(o) {
+      if (o.name === hTeam) markets["1x2_home"] = Number(o.price);
+      else if (o.name === aTeam) markets["1x2_away"] = Number(o.price);
+      else if (o.name === "Draw") markets["1x2_draw"] = Number(o.price);
+    });
+  });
+
+  collectMarketValues("totals", function(outcomes) {
+    outcomes.forEach(function(o) {
+      var pt = Number(o.point);
+      if (!pt) return;
+      var suffix = pt.toFixed(1).replace(".", "_");
+      if (o.name === "Over") markets["ou_over_" + suffix] = Number(o.price);
+      if (o.name === "Under") markets["ou_under_" + suffix] = Number(o.price);
+    });
+  });
+
+  collectMarketValues("spreads", function(outcomes, hTeam, aTeam) {
+    outcomes.forEach(function(o) {
+      var pt = Number(o.point);
+      if (o.name === hTeam) {
+        if (pt === -0.5) markets["ah_home_m0_5"] = Number(o.price);
+        if (pt === -1.5) markets["ah_home_m1_5"] = Number(o.price);
+        if (pt === 0.5) markets["ah_home_p0_5"] = Number(o.price);
+      } else if (o.name === aTeam) {
+        if (pt === -0.5) markets["ah_away_m0_5"] = Number(o.price);
+        if (pt === -1.5) markets["ah_away_m1_5"] = Number(o.price);
+        if (pt === 0.5) markets["ah_away_p0_5"] = Number(o.price);
+      }
+    });
+  });
+
+  return { source: sourceLabel, markets: markets };
+}
+
+function mergeTheOddsWithBet365(baseObj, extObj) {
+  var merged = Object.assign({}, baseObj.markets || {});
+  var extMarkets = extObj.markets || {};
+  Object.keys(extMarkets).forEach(function(k) {
+    if (extMarkets[k]) merged[k] = extMarkets[k];
+  });
+  return {
+    source: extObj.source + " + Bet365 (#8)",
+    markets: merged
+  };
+}
+
+function computeMatchSquadProfile(f, standingsRaw, homeSeasonStats, awaySeasonStats, homeMatches, awayMatches) {
+  function detectDomesticLeagueFromHistory(matches) {
+    if (!matches || !matches.length) return { name: "Liga Doméstica", factor: 0.85, tierTag: "Estándar" };
+    var counts = {};
+    var bestKey = null;
+    var bestCnt = 0;
+    matches.forEach(function(m) {
+      var nm = (m.leagueName || "").toLowerCase();
+      if (nm.indexOf("copa") !== -1 || nm.indexOf("cup") !== -1 || nm.indexOf("pokal") !== -1 || nm.indexOf("coupe") !== -1 || nm.indexOf("coppa") !== -1 || nm.indexOf("champions") !== -1 || nm.indexOf("europa") !== -1) {
+        return;
+      }
+      var k = m.leagueId + "|" + m.leagueName + "|" + m.compFactor;
+      counts[k] = (counts[k] || 0) + 1;
+      if (counts[k] > bestCnt) {
+        bestCnt = counts[k];
+        bestKey = k;
+      }
+    });
+    if (!bestKey && matches.length) {
+      bestKey = matches[0].leagueId + "|" + matches[0].leagueName + "|" + matches[0].compFactor;
+    }
+    var parts = bestKey.split("|");
+    var factor = Number(parts[2]) || 0.85;
+    var tierTag = factor >= 1.00 ? "1.ª División / Élite" : (factor >= 0.82 ? "2.ª División" : (factor >= 0.67 ? "3.ª Categoría" : "4.ª Categoría / Regional"));
+    return { name: parts[1] || "Liga", factor: factor, tierTag: tierTag };
+  }
+
+  function inferTeamRating(teamName, teamId, seasonStats, domesticInfo) {
+    var baseRating = SQUAD_TIER_DB[teamName] || null;
+    if (!baseRating) {
+      var keys = Object.keys(SQUAD_TIER_DB);
+      for (var i = 0; i < keys.length; i++) {
+        if (teamName.toLowerCase().indexOf(keys[i].toLowerCase()) !== -1) {
+          baseRating = SQUAD_TIER_DB[keys[i]];
+          break;
+        }
+      }
+    }
+
+    var divisionBase = Math.round(44 + domesticInfo.factor * 39);
+
+    var rankBonus = 0;
+    var rankPos = null;
+    if (Array.isArray(standingsRaw) && standingsRaw.length && standingsRaw[0].league && standingsRaw[0].league.standings) {
+      var table = standingsRaw[0].league.standings[0] || [];
+      var row = table.find(function(r) { return r.team && r.team.id === teamId; });
+      if (row && row.rank && table.length >= 10) {
+        rankPos = row.rank;
+        var totalTeams = table.length;
+        var pct = 1 - ((row.rank - 1) / Math.max(1, totalTeams - 1));
+        rankBonus = Math.round((pct - 0.5) * 10);
+      }
+    }
+
+    var formBonus = 0;
+    if (seasonStats && seasonStats.fixtures && seasonStats.fixtures.played && seasonStats.fixtures.played.total > 0) {
+      var wins = seasonStats.fixtures.wins.total || 0;
+      var played = seasonStats.fixtures.played.total;
+      var winRate = wins / played;
+      formBonus = Math.round((winRate - 0.40) * 8);
+    }
+
+    var dynamicRating = divisionBase + rankBonus + formBonus;
+    var rating = baseRating ? Math.round(baseRating * 0.72 + dynamicRating * 0.28) : dynamicRating;
+    rating = Math.max(52, Math.min(98, rating));
+
+    var tierLabel = rating >= 91 ? "Élite Continental" : (rating >= 82 ? "1.ª División / Top" : (rating >= 74 ? "2.ª División" : (rating >= 66 ? "3.ª Categoría" : "Categoría Inferior")));
+    return {
+      rating: rating,
+      tierLabel: tierLabel,
+      rankPos: rankPos,
+      domesticLeague: domesticInfo.name,
+      domesticFactor: domesticInfo.factor,
+      domesticTierTag: domesticInfo.tierTag
+    };
+  }
+
+  var hDom = detectDomesticLeagueFromHistory(homeMatches);
+  var aDom = detectDomesticLeagueFromHistory(awayMatches);
+  var homeProf = inferTeamRating(f.home.name, f.home.id, homeSeasonStats, hDom);
+  var awayProf = inferTeamRating(f.away.name, f.away.id, awaySeasonStats, aDom);
+  var diff = homeProf.rating - awayProf.rating;
+  return {
+    home: homeProf,
+    away: awayProf,
+    diff: diff
+  };
 }
 
 function weightedMeanStrict(arr, prop, lam) {
@@ -1500,121 +2144,112 @@ function weightedMeanStrict(arr, prop, lam) {
   return den > 0 ? num / den : null;
 }
 
-// =========================================================
-// MOTOR DE 1.000.000 DE SIMULACIONES + PONDERACIÓN DE PLANTILLA
-// =========================================================
 function executeOneMillionSimulations(bundle, f) {
-  var tStart = performance.now();
-  var lam = Number(document.getElementById("lambdaSlider").value);
+  var N = getConfiguredSimCount();
+  var lam = Number(document.getElementById("lambdaSlider").value) || 0.14;
   var useInj = document.getElementById("injuryToggle").checked;
-  var squadWeightPct = Number(document.getElementById("squadWeightSlider").value) / 100;
+  var squadWeight = (Number(document.getElementById("squadWeightSlider").value) || 100) / 100;
 
-  var hGf = weightedMeanStrict(bundle.homeMatches, "gf", lam);
-  var hGa = weightedMeanStrict(bundle.homeMatches, "ga", lam);
-  var aGf = weightedMeanStrict(bundle.awayMatches, "gf", lam);
-  var aGa = weightedMeanStrict(bundle.awayMatches, "ga", lam);
+  // Usamos goles ponderados por la categoría de la liga en que se jugaron (adjGf / adjGa)
+  var hAtt = weightedMeanStrict(bundle.homeMatches, "adjGf", lam);
+  var hDef = weightedMeanStrict(bundle.homeMatches, "adjGa", lam);
+  var aAtt = weightedMeanStrict(bundle.awayMatches, "adjGf", lam);
+  var aDef = weightedMeanStrict(bundle.awayMatches, "adjGa", lam);
 
-  var hXgRaw = weightedMeanStrict(bundle.homeMatches, "xg", lam);
-  var aXgRaw = weightedMeanStrict(bundle.awayMatches, "xg", lam);
-
-  var baseH = (hGf !== null && aGa !== null) ? (hGf + aGa) / 2 : 1.32;
-  var baseA = (aGf !== null && hGa !== null) ? (aGf + hGa) / 2 : 1.10;
-
-  if (hXgRaw !== null && hXgRaw > 0) baseH = baseH * 0.70 + hXgRaw * 0.30;
-  if (aXgRaw !== null && aXgRaw > 0) baseA = baseA * 0.70 + aXgRaw * 0.30;
+  var baseH = (hAtt !== null && aDef !== null) ? (hAtt + aDef) / 2 : 1.35;
+  var baseA = (aAtt !== null && hDef !== null) ? (aAtt + hDef) / 2 : 1.15;
 
   var xgH = baseH * 1.07;
-  var xgA = baseA * 0.94;
+  var xgA = baseA * 0.93;
 
-  // Ajuste ligero H2H (5 últimos)
-  if (bundle.h2h && bundle.h2h.length) {
-    var h2hHG = 0, h2hAG = 0;
-    bundle.h2h.forEach(function(m) {
-      if (m.home === f.home.name) { h2hHG += m.hg; h2hAG += m.ag; }
-      else { h2hHG += m.ag; h2hAG += m.hg; }
-    });
-    xgH = xgH * 0.90 + (h2hHG / bundle.h2h.length) * 0.10;
-    xgA = xgA * 0.90 + (h2hAG / bundle.h2h.length) * 0.10;
+  var sq = bundle.squadProfile || { diff: 0, home: { rating: 76, tierLabel: "Competitivo", domesticFactor: 0.9 }, away: { rating: 76, tierLabel: "Competitivo", domesticFactor: 0.9 } };
+  // Ponderación estructural combinando diferencia de plantilla + salto de división doméstica
+  var divRatioDiff = ((sq.home.domesticFactor || 0.9) - (sq.away.domesticFactor || 0.9)) * 28;
+  var effectiveDiff = (sq.diff * 0.70) + (divRatioDiff * 0.30);
+  var sqFactor = Math.max(-0.48, Math.min(0.48, (effectiveDiff / 36) * squadWeight));
+
+  if (sqFactor >= 0) {
+    xgH *= (1 + sqFactor);
+    xgA *= Math.max(0.42, 1 - sqFactor * 0.92);
+  } else {
+    var absF = Math.abs(sqFactor);
+    xgA *= (1 + absF);
+    xgH *= Math.max(0.42, 1 - absF * 0.92);
   }
 
-  // PONDERACIÓN POR NIVEL DE PLANTILLA (SQUAD TIER EDGE)
-  var rHome = bundle.homeSquad ? bundle.homeSquad.rating : 76;
-  var rAway = bundle.awaySquad ? bundle.awaySquad.rating : 76;
-  var ratingDiff = rHome - rAway; // Positivo si el local tiene mejor plantilla
-  // Cada punto de diferencia en rating aporta ~1.35% de ventaja relativa calibrada (con tope suave)
-  var rawEdge = Math.max(-0.32, Math.min(0.32, (ratingDiff * 0.0135) * squadWeightPct));
-  var homeSquadMult = 1 + rawEdge;
-  var awaySquadMult = 1 - (rawEdge * 0.85);
-
-  xgH *= homeSquadMult;
-  xgA *= awaySquadMult;
-
-  // Ajuste por lesiones/sanciones
   if (useInj && bundle.injuries && bundle.injuries.length) {
     bundle.injuries.forEach(function(inj) {
       if (inj.team === f.home.name) {
-        xgH *= (1 + (inj.impactAtt || -0.028));
-        xgA *= (1 + (inj.impactDef || 0.028));
+        xgH *= (1 + (inj.impactAtt || -0.025));
+        xgA *= (1 + (inj.impactDef || 0.025));
       } else {
-        xgA *= (1 + (inj.impactAtt || -0.028));
-        xgH *= (1 + (inj.impactDef || 0.028));
+        xgA *= (1 + (inj.impactAtt || -0.025));
+        xgH *= (1 + (inj.impactDef || 0.025));
       }
     });
   }
 
-  xgH = Math.max(0.22, Math.min(4.4, xgH));
-  xgA = Math.max(0.18, Math.min(4.1, xgA));
+  xgH = Math.max(0.25, Math.min(4.8, xgH));
+  xgA = Math.max(0.20, Math.min(4.4, xgA));
 
-  function sumTeamsMetric(prop) {
-    var h = weightedMeanStrict(bundle.homeMatches, prop, lam);
-    var a = weightedMeanStrict(bundle.awayMatches, prop, lam);
-    if (h === null || a === null) return null;
-    return h + a;
+  function meanTeamProp(arr, prop) {
+    var v = weightedMeanStrict(arr, prop, lam);
+    return v !== null ? v : null;
   }
 
-  var expShots = sumTeamsMetric("shots");
-  var expSoT = sumTeamsMetric("sot");
-  var expCorners = sumTeamsMetric("corners");
-  var expFouls = sumTeamsMetric("fouls");
-  var expCards = sumTeamsMetric("cards");
-  var expOffsides = sumTeamsMetric("offsides");
+  var hShots = meanTeamProp(bundle.homeMatches, "shots");
+  var aShots = meanTeamProp(bundle.awayMatches, "shots");
+  var hSoT = meanTeamProp(bundle.homeMatches, "sot");
+  var aSoT = meanTeamProp(bundle.awayMatches, "sot");
+  var hCorners = meanTeamProp(bundle.homeMatches, "corners");
+  var aCorners = meanTeamProp(bundle.awayMatches, "corners");
+  var hFouls = meanTeamProp(bundle.homeMatches, "fouls");
+  var aFouls = meanTeamProp(bundle.awayMatches, "fouls");
+  var hCards = meanTeamProp(bundle.homeMatches, "cards");
+  var aCards = meanTeamProp(bundle.awayMatches, "cards");
+  var hOff = meanTeamProp(bundle.homeMatches, "offsides");
+  var aOff = meanTeamProp(bundle.awayMatches, "offsides");
 
-  var N = 1000000;
+  var expShots = (hShots !== null && aShots !== null) ? (hShots + aShots) : null;
+  var expSoT = (hSoT !== null && aSoT !== null) ? (hSoT + aSoT) : null;
+  var expCorners = (hCorners !== null && aCorners !== null) ? (hCorners + aCorners) : null;
+  var expFouls = (hFouls !== null && aFouls !== null) ? (hFouls + aFouls) : null;
+  var expCards = (hCards !== null && aCards !== null) ? (hCards + aCards) : null;
+  var expOffsides = (hOff !== null && aOff !== null) ? (hOff + aOff) : null;
+
   var hWins = 0, draws = 0, aWins = 0;
   var o05 = 0, o15 = 0, o25 = 0, o35 = 0, o45 = 0;
-  var bttsYes = 0;
+  var btts = 0;
   var homeO05 = 0, homeO15 = 0, awayO05 = 0, awayO15 = 0;
-  var combo1XO15 = 0, comboX2O15 = 0, combo1Btts = 0, combo2Btts = 0, comboO25Btts = 0;
+  var hWinAndO15 = 0, aWinAndO15 = 0, hWinAndBtts = 0, aWinAndBtts = 0;
+  var ahHomeM15 = 0, ahAwayM15 = 0;
 
-  var scoreGrid = new Int32Array(256);
+  var scoreMatrix = new Int32Array(144);
   var Lh = Math.exp(-xgH);
   var La = Math.exp(-xgA);
 
   for (var i = 0; i < N; i++) {
-    var gh = 0, ph = 1.0;
+    var gh = 0, ph = 1;
     do { gh++; ph *= Math.random(); } while (ph > Lh);
     gh--;
 
-    var ga = 0, pa = 1.0;
+    var ga = 0, pa = 1;
     do { ga++; pa *= Math.random(); } while (pa > La);
     ga--;
 
     var tot = gh + ga;
-
     if (gh > ga) {
       hWins++;
-      if (tot > 1) combo1XO15++;
-      if (ga > 0) combo1Btts++;
+      if (tot > 1) hWinAndO15++;
+      if (ga > 0) hWinAndBtts++;
+      if (gh - ga >= 2) ahHomeM15++;
     } else if (gh === ga) {
       draws++;
-      if (tot > 1) {
-        combo1XO15++;
-        comboX2O15++;
-      }
     } else {
       aWins++;
-      if (tot > 1) comboX2O15++;
-      if (gh > 0) combo2Btts++;
+      if (tot > 1) aWinAndO15++;
+      if (gh > 0) aWinAndBtts++;
+      if (ga - gh >= 2) ahAwayM15++;
     }
 
     if (tot > 0) o05++;
@@ -1622,48 +2257,44 @@ function executeOneMillionSimulations(bundle, f) {
     if (tot > 2) o25++;
     if (tot > 3) o35++;
     if (tot > 4) o45++;
-
+    if (gh > 0 && ga > 0) btts++;
     if (gh > 0) homeO05++;
     if (gh > 1) homeO15++;
     if (ga > 0) awayO05++;
     if (ga > 1) awayO15++;
 
-    if (gh > 0 && ga > 0) {
-      bttsYes++;
-      if (tot > 2) comboO25Btts++;
-    }
-
-    if (gh < 16 && ga < 16) {
-      scoreGrid[(gh << 4) + ga]++;
+    if (gh < 12 && ga < 12) {
+      scoreMatrix[gh * 12 + ga]++;
     }
   }
 
-  var scoreList = [];
-  for (var r = 0; r < 16; r++) {
-    for (var c = 0; c < 16; c++) {
-      var cnt = scoreGrid[(r << 4) + c];
+  var topScores = [];
+  for (var r = 0; r < 12; r++) {
+    for (var c = 0; c < 12; c++) {
+      var cnt = scoreMatrix[r * 12 + c];
       if (cnt > 0) {
-        scoreList.push({ score: r + "-" + c, count: cnt, prob: cnt / N });
+        topScores.push({ score: r + "-" + c, count: cnt, prob: cnt / N });
       }
     }
   }
-  scoreList.sort(function(a, b) { return b.count - a.count; });
-  var topScores = scoreList.slice(0, 10);
+  topScores.sort(function(a, b) { return b.count - a.count; });
+  topScores = topScores.slice(0, 10);
 
-  function probPoissonOver(lambda, threshold) {
-    if (lambda === null || lambda <= 0) return null;
-    var kMax = Math.floor(threshold);
-    var term = Math.exp(-lambda);
-    var cdf = term;
+  function poissonOverProb(meanVal, line) {
+    if (meanVal === null || meanVal <= 0) return null;
+    var kMax = Math.floor(line);
+    var sumP = 0;
+    var term = Math.exp(-meanVal);
+    sumP += term;
     for (var k = 1; k <= kMax; k++) {
-      term = term * (lambda / k);
-      cdf += term;
+      term = (term * meanVal) / k;
+      sumP += term;
     }
-    return Math.max(0.01, Math.min(0.99, 1 - cdf));
+    return Math.max(0.01, Math.min(0.99, 1 - sumP));
   }
 
   function fmtStat(val, decimals) {
-    if (val === null) return { mean: "— (Sin datos API)", range: "—" };
+    if (val === null) return { mean: "—", range: "—" };
     var sd = Math.sqrt(Math.max(0.4, val * 1.15));
     return {
       mean: val.toFixed(decimals),
@@ -1674,70 +2305,51 @@ function executeOneMillionSimulations(bundle, f) {
   var pHome = hWins / N;
   var pDraw = draws / N;
   var pAway = aWins / N;
-  var nonDraw = Math.max(0.0001, pHome + pAway);
-  var elapsedMs = Math.round(performance.now() - tStart);
+  var dnbDen = Math.max(0.0001, pHome + pAway);
 
   return {
     N: N,
-    elapsedMs: elapsedMs,
     xgH: xgH,
     xgA: xgA,
-    squadEdgeInfo: {
-      ratingDiff: ratingDiff,
-      homeAdjPct: Math.round((homeSquadMult - 1) * 100),
-      awayAdjPct: Math.round((awaySquadMult - 1) * 100)
-    },
-    probs: {
-      homeWin: pHome,
-      draw: pDraw,
-      awayWin: pAway,
-      dc1X: pHome + pDraw,
-      dcX2: pDraw + pAway,
-      dc12: pHome + pAway,
-      dnb1: pHome / nonDraw,
-      dnb2: pAway / nonDraw,
-      over05: o05 / N,
-      under05: 1 - (o05 / N),
-      over15: o15 / N,
-      under15: 1 - (o15 / N),
-      over25: o25 / N,
-      under25: 1 - (o25 / N),
-      over35: o35 / N,
-      under35: 1 - (o35 / N),
-      over45: o45 / N,
-      under45: 1 - (o45 / N),
-      bttsYes: bttsYes / N,
-      bttsNo: 1 - (bttsYes / N),
-      homeOver05: homeO05 / N,
-      homeOver15: homeO15 / N,
-      awayOver05: awayO05 / N,
-      awayOver15: awayO15 / N,
-      combo1XO15: combo1XO15 / N,
-      comboX2O15: comboX2O15 / N,
-      combo1Btts: combo1Btts / N,
-      combo2Btts: combo2Btts / N,
-      comboO25Btts: comboO25Btts / N,
-      cornersOver75: probPoissonOver(expCorners, 7.5),
-      cornersUnder75: expCorners !== null ? 1 - probPoissonOver(expCorners, 7.5) : null,
-      cornersOver85: probPoissonOver(expCorners, 8.5),
-      cornersUnder85: expCorners !== null ? 1 - probPoissonOver(expCorners, 8.5) : null,
-      cornersOver95: probPoissonOver(expCorners, 9.5),
-      cornersUnder95: expCorners !== null ? 1 - probPoissonOver(expCorners, 9.5) : null,
-      cornersOver105: probPoissonOver(expCorners, 10.5),
-      cornersUnder105: expCorners !== null ? 1 - probPoissonOver(expCorners, 10.5) : null,
-      cardsOver25: probPoissonOver(expCards, 2.5),
-      cardsUnder25: expCards !== null ? 1 - probPoissonOver(expCards, 2.5) : null,
-      cardsOver35: probPoissonOver(expCards, 3.5),
-      cardsUnder35: expCards !== null ? 1 - probPoissonOver(expCards, 3.5) : null,
-      cardsOver45: probPoissonOver(expCards, 4.5),
-      cardsUnder45: expCards !== null ? 1 - probPoissonOver(expCards, 4.5) : null,
-      cardsOver55: probPoissonOver(expCards, 5.5),
-      cardsUnder55: expCards !== null ? 1 - probPoissonOver(expCards, 5.5) : null,
-      shotsOver215: probPoissonOver(expShots, 21.5),
-      shotsUnder215: expShots !== null ? 1 - probPoissonOver(expShots, 21.5) : null,
-      sotOver75: probPoissonOver(expSoT, 7.5),
-      sotUnder75: expSoT !== null ? 1 - probPoissonOver(expSoT, 7.5) : null
-    },
+    sqFactor: sqFactor,
+    pHome: pHome,
+    pDraw: pDraw,
+    pAway: pAway,
+    p1X: pHome + pDraw,
+    pX2: pDraw + pAway,
+    p12: pHome + pAway,
+    pDnbHome: pHome / dnbDen,
+    pDnbAway: pAway / dnbDen,
+    pOver05: o05 / N,
+    pUnder05: 1 - (o05 / N),
+    pOver15: o15 / N,
+    pUnder15: 1 - (o15 / N),
+    pOver25: o25 / N,
+    pUnder25: 1 - (o25 / N),
+    pOver35: o35 / N,
+    pUnder35: 1 - (o35 / N),
+    pOver45: o45 / N,
+    pUnder45: 1 - (o45 / N),
+    pBtts: btts / N,
+    pBttsNo: 1 - (btts / N),
+    pHomeO05: homeO05 / N,
+    pHomeO15: homeO15 / N,
+    pAwayO05: awayO05 / N,
+    pAwayO15: awayO15 / N,
+    pHWinO15: hWinAndO15 / N,
+    pAWinO15: aWinAndO15 / N,
+    pHWinBtts: hWinAndBtts / N,
+    pAWinBtts: aWinAndBtts / N,
+    pAhHomeM15: ahHomeM15 / N,
+    pAhAwayM15: ahAwayM15 / N,
+    pCornersO75: poissonOverProb(expCorners, 7.5),
+    pCornersO85: poissonOverProb(expCorners, 8.5),
+    pCornersO95: poissonOverProb(expCorners, 9.5),
+    pCardsO25: poissonOverProb(expCards, 2.5),
+    pCardsO35: poissonOverProb(expCards, 3.5),
+    pCardsO45: poissonOverProb(expCards, 4.5),
+    pShotsO215: poissonOverProb(expShots, 21.5),
+    pSotO75: poissonOverProb(expSoT, 7.5),
     topScores: topScores,
     projections: [
       { name: "Goles Totales", mean: (xgH + xgA).toFixed(2), range: fmtStat(xgH + xgA, 2).range },
@@ -1751,368 +2363,614 @@ function executeOneMillionSimulations(bundle, f) {
   };
 }
 
-function buildMarketsCatalog(f, bundle, sim) {
-  var p = sim.probs;
-  var apiOdds = (bundle.bet365 && bundle.bet365.oddsMap) ? bundle.bet365.oddsMap : {};
-  var manOdds = manualOddsByFixture[f.id] || {};
+function buildFullMarketCatalog(f, bundle, sim) {
+  var b365 = (bundle.bet365Full && bundle.bet365Full.markets) ? bundle.bet365Full.markets : {};
+  var man = manualOddsByFixture[f.id] || {};
+  var srcLabel = (bundle.bet365Full && bundle.bet365Full.source) ? bundle.bet365Full.source : "Bet365";
 
-  var defs = [
-    { cat: "1X2", group: "⚽ 1X2 · Ganador del Partido", key: "homeWin", name: "1 · Gana " + f.home.name, prob: p.homeWin, topAllowed: true },
-    { cat: "1X2", group: "⚽ 1X2 · Ganador del Partido", key: "draw", name: "X · Empate", prob: p.draw, topAllowed: false },
-    { cat: "1X2", group: "⚽ 1X2 · Ganador del Partido", key: "awayWin", name: "2 · Gana " + f.away.name, prob: p.awayWin, topAllowed: true },
+  // Verificación de coherencia de DNB: solo se permite si la cuota real es estrictamente menor que el 1X2 correspondiente
+  var dnbHomeOdd = man["dnb_home"] || b365["dnb_home"] || null;
+  var odd1x2Home = man["1x2_home"] || b365["1x2_home"] || null;
+  var dnbHomeVerified = Boolean(dnbHomeOdd && (!odd1x2Home || dnbHomeOdd < odd1x2Home));
 
-    { cat: "1X2", group: "🛡️ Doble Oportunidad & Sin Empate (DNB)", key: "dc1X", name: "Doble Oportunidad · 1X (" + f.home.name + " o Empate)", prob: p.dc1X, topAllowed: true },
-    { cat: "1X2", group: "🛡️ Doble Oportunidad & Sin Empate (DNB)", key: "dcX2", name: "Doble Oportunidad · X2 (Empate o " + f.away.name + ")", prob: p.dcX2, topAllowed: true },
-    { cat: "1X2", group: "🛡️ Doble Oportunidad & Sin Empate (DNB)", key: "dc12", name: "Doble Oportunidad · 12 (Cualquiera gana)", prob: p.dc12, topAllowed: true },
-    { cat: "1X2", group: "🛡️ Doble Oportunidad & Sin Empate (DNB)", key: "dnb1", name: "Empate No Válido · DNB 1 (" + f.home.name + ")", prob: p.dnb1, topAllowed: true },
-    { cat: "1X2", group: "🛡️ Doble Oportunidad & Sin Empate (DNB)", key: "dnb2", name: "Empate No Válido · DNB 2 (" + f.away.name + ")", prob: p.dnb2, topAllowed: true },
+  var dnbAwayOdd = man["dnb_away"] || b365["dnb_away"] || null;
+  var odd1x2Away = man["1x2_away"] || b365["1x2_away"] || null;
+  var dnbAwayVerified = Boolean(dnbAwayOdd && (!odd1x2Away || dnbAwayOdd < odd1x2Away));
 
-    { cat: "GOALS", group: "🥅 Goles Totales (Over / Under) & Ambos Marcan", key: "over05", name: "Goles · Más de 0.5", prob: p.over05, topAllowed: false },
-    { cat: "GOALS", group: "🥅 Goles Totales (Over / Under) & Ambos Marcan", key: "under05", name: "Goles · Menos de 0.5", prob: p.under05, topAllowed: false },
-    { cat: "GOALS", group: "🥅 Goles Totales (Over / Under) & Ambos Marcan", key: "over15", name: "Goles · Más de 1.5", prob: p.over15, topAllowed: true },
-    { cat: "GOALS", group: "🥅 Goles Totales (Over / Under) & Ambos Marcan", key: "under15", name: "Goles · Menos de 1.5", prob: p.under15, topAllowed: false },
-    { cat: "GOALS", group: "🥅 Goles Totales (Over / Under) & Ambos Marcan", key: "over25", name: "Goles · Más de 2.5", prob: p.over25, topAllowed: true },
-    { cat: "GOALS", group: "🥅 Goles Totales (Over / Under) & Ambos Marcan", key: "under25", name: "Goles · Menos de 2.5", prob: p.under25, topAllowed: true },
-    { cat: "GOALS", group: "🥅 Goles Totales (Over / Under) & Ambos Marcan", key: "over35", name: "Goles · Más de 3.5", prob: p.over35, topAllowed: false },
-    { cat: "GOALS", group: "🥅 Goles Totales (Over / Under) & Ambos Marcan", key: "under35", name: "Goles · Menos de 3.5", prob: p.under35, topAllowed: true },
-    { cat: "GOALS", group: "🥅 Goles Totales (Over / Under) & Ambos Marcan", key: "over45", name: "Goles · Más de 4.5 (Línea Extrema)", prob: p.over45, topAllowed: false },
-    { cat: "GOALS", group: "🥅 Goles Totales (Over / Under) & Ambos Marcan", key: "under45", name: "Goles · Menos de 4.5", prob: p.under45, topAllowed: false },
-    { cat: "GOALS", group: "🥅 Goles Totales (Over / Under) & Ambos Marcan", key: "bttsYes", name: "Ambos Equipos Marcan · Sí (BTTS)", prob: p.bttsYes, topAllowed: true },
-    { cat: "GOALS", group: "🥅 Goles Totales (Over / Under) & Ambos Marcan", key: "bttsNo", name: "Ambos Equipos Marcan · No", prob: p.bttsNo, topAllowed: true },
+  var rawItems = [
+    { key: "1x2_home", cat: "1X2", group: "Resultado Final (1X2)", label: "Gana " + f.home.name + " (1)", prob: sim.pHome, realisticOk: true, allowExploit: true },
+    { key: "1x2_draw", cat: "1X2", group: "Resultado Final (1X2)", label: "Empate (X)", prob: sim.pDraw, realisticOk: false, allowExploit: true },
+    { key: "1x2_away", cat: "1X2", group: "Resultado Final (1X2)", label: "Gana " + f.away.name + " (2)", prob: sim.pAway, realisticOk: true, allowExploit: true },
+    { key: "dc_1x", cat: "1X2", group: "Doble Oportunidad", label: "1X (" + f.home.name + " o Empate)", prob: sim.p1X, realisticOk: true, allowExploit: true },
+    { key: "dc_x2", cat: "1X2", group: "Doble Oportunidad", label: "X2 (Empate o " + f.away.name + ")", prob: sim.pX2, realisticOk: true, allowExploit: true },
+    { key: "dc_12", cat: "1X2", group: "Doble Oportunidad", label: "12 (" + f.home.name + " o " + f.away.name + ")", prob: sim.p12, realisticOk: true, allowExploit: true },
+    // Ganador sin empate bloqueado por defecto en TOP y Cuotas a Explotar salvo verificación expresa de cuota coherente
+    { key: "dnb_home", cat: "1X2", group: "Empate Apuesta No Válida (DNB)", label: "DNB · " + f.home.name, prob: sim.pDnbHome, realisticOk: false, allowExploit: false, dnbBlocked: true, dnbVerified: dnbHomeVerified },
+    { key: "dnb_away", cat: "1X2", group: "Empate Apuesta No Válida (DNB)", label: "DNB · " + f.away.name, prob: sim.pDnbAway, realisticOk: false, allowExploit: false, dnbBlocked: true, dnbVerified: dnbAwayVerified },
 
-    { cat: "TEAM_GOALS", group: "🎯 Goles por Equipo", key: "homeOver05", name: f.home.name + " · Más de 0.5 goles", prob: p.homeOver05, topAllowed: true },
-    { cat: "TEAM_GOALS", group: "🎯 Goles por Equipo", key: "homeOver15", name: f.home.name + " · Más de 1.5 goles", prob: p.homeOver15, topAllowed: true },
-    { cat: "TEAM_GOALS", group: "🎯 Goles por Equipo", key: "awayOver05", name: f.away.name + " · Más de 0.5 goles", prob: p.awayOver05, topAllowed: true },
-    { cat: "TEAM_GOALS", group: "🎯 Goles por Equipo", key: "awayOver15", name: f.away.name + " · Más de 1.5 goles", prob: p.awayOver15, topAllowed: true },
+    { key: "ou_over_0_5", cat: "GOALS", group: "Líneas de Goles (Over / Under)", label: "Más de 0.5 Goles", prob: sim.pOver05, realisticOk: true, allowExploit: true },
+    { key: "ou_over_1_5", cat: "GOALS", group: "Líneas de Goles (Over / Under)", label: "Más de 1.5 Goles", prob: sim.pOver15, realisticOk: true, allowExploit: true },
+    { key: "ou_under_1_5", cat: "GOALS", group: "Líneas de Goles (Over / Under)", label: "Menos de 1.5 Goles", prob: sim.pUnder15, realisticOk: true, allowExploit: true },
+    { key: "ou_over_2_5", cat: "GOALS", group: "Líneas de Goles (Over / Under)", label: "Más de 2.5 Goles", prob: sim.pOver25, realisticOk: true, allowExploit: true },
+    { key: "ou_under_2_5", cat: "GOALS", group: "Líneas de Goles (Over / Under)", label: "Menos de 2.5 Goles", prob: sim.pUnder25, realisticOk: true, allowExploit: true },
+    { key: "ou_under_3_5", cat: "GOALS", group: "Líneas de Goles (Over / Under)", label: "Menos de 3.5 Goles", prob: sim.pUnder35, realisticOk: true, allowExploit: true },
+    { key: "ou_over_3_5", cat: "GOALS", group: "Líneas de Goles (Over / Under)", label: "Más de 3.5 Goles", prob: sim.pOver35, realisticOk: false, allowExploit: true },
+    { key: "ou_under_4_5", cat: "GOALS", group: "Líneas de Goles (Over / Under)", label: "Menos de 4.5 Goles", prob: sim.pUnder45, realisticOk: true, allowExploit: true },
+    { key: "ou_over_4_5", cat: "GOALS", group: "Líneas de Goles (Over / Under)", label: "Más de 4.5 Goles", prob: sim.pOver45, realisticOk: false, allowExploit: false },
+    { key: "btts_yes", cat: "GOALS", group: "Ambos Equipos Marcan (BTTS)", label: "Ambos Marcan · Sí", prob: sim.pBtts, realisticOk: true, allowExploit: true },
+    { key: "btts_no", cat: "GOALS", group: "Ambos Equipos Marcan (BTTS)", label: "Ambos Marcan · No", prob: sim.pBttsNo, realisticOk: true, allowExploit: true },
 
-    { cat: "COMBOS", group: "🔥 Combos Populares Bet365", key: "combo1XO15", name: "1X y Más de 1.5 goles", prob: p.combo1XO15, topAllowed: true },
-    { cat: "COMBOS", group: "🔥 Combos Populares Bet365", key: "comboX2O15", name: "X2 y Más de 1.5 goles", prob: p.comboX2O15, topAllowed: true },
-    { cat: "COMBOS", group: "🔥 Combos Populares Bet365", key: "combo1Btts", name: "Gana " + f.home.name + " y Ambos Marcan", prob: p.combo1Btts, topAllowed: true },
-    { cat: "COMBOS", group: "🔥 Combos Populares Bet365", key: "combo2Btts", name: "Gana " + f.away.name + " y Ambos Marcan", prob: p.combo2Btts, topAllowed: true },
-    { cat: "COMBOS", group: "🔥 Combos Populares Bet365", key: "comboO25Btts", name: "Más de 2.5 goles y Ambos Marcan", prob: p.comboO25Btts, topAllowed: true },
+    { key: "ah_home_m0_5", cat: "SPREADS", group: "Hándicap Asiático (Spreads)", label: f.home.name + " -0.5", prob: sim.pHome, realisticOk: true, allowExploit: true },
+    { key: "ah_home_m1_5", cat: "SPREADS", group: "Hándicap Asiático (Spreads)", label: f.home.name + " -1.5", prob: sim.pAhHomeM15, realisticOk: true, allowExploit: true },
+    { key: "ah_home_p0_5", cat: "SPREADS", group: "Hándicap Asiático (Spreads)", label: f.home.name + " +0.5", prob: sim.p1X, realisticOk: true, allowExploit: true },
+    { key: "ah_away_m0_5", cat: "SPREADS", group: "Hándicap Asiático (Spreads)", label: f.away.name + " -0.5", prob: sim.pAway, realisticOk: true, allowExploit: true },
+    { key: "ah_away_m1_5", cat: "SPREADS", group: "Hándicap Asiático (Spreads)", label: f.away.name + " -1.5", prob: sim.pAhAwayM15, realisticOk: true, allowExploit: true },
+    { key: "ah_away_p0_5", cat: "SPREADS", group: "Hándicap Asiático (Spreads)", label: f.away.name + " +0.5", prob: sim.pX2, realisticOk: true, allowExploit: true },
 
-    { cat: "CORNERS", group: "🚩 Córners Totales (Over / Under)", key: "cornersOver75", name: "Córners · Más de 7.5", prob: p.cornersOver75, topAllowed: true },
-    { cat: "CORNERS", group: "🚩 Córners Totales (Over / Under)", key: "cornersUnder75", name: "Córners · Menos de 7.5", prob: p.cornersUnder75, topAllowed: false },
-    { cat: "CORNERS", group: "🚩 Córners Totales (Over / Under)", key: "cornersOver85", name: "Córners · Más de 8.5", prob: p.cornersOver85, topAllowed: true },
-    { cat: "CORNERS", group: "🚩 Córners Totales (Over / Under)", key: "cornersUnder85", name: "Córners · Menos de 8.5", prob: p.cornersUnder85, topAllowed: true },
-    { cat: "CORNERS", group: "🚩 Córners Totales (Over / Under)", key: "cornersOver95", name: "Córners · Más de 9.5", prob: p.cornersOver95, topAllowed: true },
-    { cat: "CORNERS", group: "🚩 Córners Totales (Over / Under)", key: "cornersUnder95", name: "Córners · Menos de 9.5", prob: p.cornersUnder95, topAllowed: true },
-    { cat: "CORNERS", group: "🚩 Córners Totales (Over / Under)", key: "cornersOver105", name: "Córners · Más de 10.5", prob: p.cornersOver105, topAllowed: false },
-    { cat: "CORNERS", group: "🚩 Córners Totales (Over / Under)", key: "cornersUnder105", name: "Córners · Menos de 10.5", prob: p.cornersUnder105, topAllowed: false },
+    { key: "tg_home_o05", cat: "TEAM_GOALS", group: "Goles por Equipo", label: f.home.name + " Más de 0.5 Goles", prob: sim.pHomeO05, realisticOk: true, allowExploit: true },
+    { key: "tg_home_o15", cat: "TEAM_GOALS", group: "Goles por Equipo", label: f.home.name + " Más de 1.5 Goles", prob: sim.pHomeO15, realisticOk: true, allowExploit: true },
+    { key: "tg_away_o05", cat: "TEAM_GOALS", group: "Goles por Equipo", label: f.away.name + " Más de 0.5 Goles", prob: sim.pAwayO05, realisticOk: true, allowExploit: true },
+    { key: "tg_away_o15", cat: "TEAM_GOALS", group: "Goles por Equipo", label: f.away.name + " Más de 1.5 Goles", prob: sim.pAwayO15, realisticOk: true, allowExploit: true },
 
-    { cat: "CARDS", group: "🟨 Tarjetas Totales (Over / Under)", key: "cardsOver25", name: "Tarjetas · Más de 2.5", prob: p.cardsOver25, topAllowed: true },
-    { cat: "CARDS", group: "🟨 Tarjetas Totales (Over / Under)", key: "cardsUnder25", name: "Tarjetas · Menos de 2.5", prob: p.cardsUnder25, topAllowed: false },
-    { cat: "CARDS", group: "🟨 Tarjetas Totales (Over / Under)", key: "cardsOver35", name: "Tarjetas · Más de 3.5", prob: p.cardsOver35, topAllowed: true },
-    { cat: "CARDS", group: "🟨 Tarjetas Totales (Over / Under)", key: "cardsUnder35", name: "Tarjetas · Menos de 3.5", prob: p.cardsUnder35, topAllowed: true },
-    { cat: "CARDS", group: "🟨 Tarjetas Totales (Over / Under)", key: "cardsOver45", name: "Tarjetas · Más de 4.5", prob: p.cardsOver45, topAllowed: true },
-    { cat: "CARDS", group: "🟨 Tarjetas Totales (Over / Under)", key: "cardsUnder45", name: "Tarjetas · Menos de 4.5", prob: p.cardsUnder45, topAllowed: true },
-    { cat: "CARDS", group: "🟨 Tarjetas Totales (Over / Under)", key: "cardsOver55", name: "Tarjetas · Más de 5.5", prob: p.cardsOver55, topAllowed: false },
-    { cat: "CARDS", group: "🟨 Tarjetas Totales (Over / Under)", key: "cardsUnder55", name: "Tarjetas · Menos de 5.5", prob: p.cardsUnder55, topAllowed: false },
+    { key: "cb_1_o15", cat: "COMBOS", group: "Combos Bet365", label: "Gana " + f.home.name + " y Más de 1.5 Goles", prob: sim.pHWinO15, realisticOk: true, allowExploit: true },
+    { key: "cb_2_o15", cat: "COMBOS", group: "Combos Bet365", label: "Gana " + f.away.name + " y Más de 1.5 Goles", prob: sim.pAWinO15, realisticOk: true, allowExploit: true },
+    { key: "cb_1_btts", cat: "COMBOS", group: "Combos Bet365", label: "Gana " + f.home.name + " y Ambos Marcan", prob: sim.pHWinBtts, realisticOk: false, allowExploit: true },
+    { key: "cb_2_btts", cat: "COMBOS", group: "Combos Bet365", label: "Gana " + f.away.name + " y Ambos Marcan", prob: sim.pAWinBtts, realisticOk: false, allowExploit: true },
 
-    { cat: "SHOTS", group: "👟 Remates Totales & A Puerta", key: "shotsOver215", name: "Remates Totales · Más de 21.5", prob: p.shotsOver215, topAllowed: true },
-    { cat: "SHOTS", group: "👟 Remates Totales & A Puerta", key: "shotsUnder215", name: "Remates Totales · Menos de 21.5", prob: p.shotsUnder215, topAllowed: true },
-    { cat: "SHOTS", group: "👟 Remates Totales & A Puerta", key: "sotOver75", name: "Remates a Puerta · Más de 7.5", prob: p.sotOver75, topAllowed: true },
-    { cat: "SHOTS", group: "👟 Remates Totales & A Puerta", key: "sotUnder75", name: "Remates a Puerta · Menos de 7.5", prob: p.sotUnder75, topAllowed: true }
+    { key: "corners_over_7_5", cat: "CORNERS", group: "Córners Totales", label: "Más de 7.5 Córners", prob: sim.pCornersO75, realisticOk: true, allowExploit: true },
+    { key: "corners_over_8_5", cat: "CORNERS", group: "Córners Totales", label: "Más de 8.5 Córners", prob: sim.pCornersO85, realisticOk: true, allowExploit: true },
+    { key: "corners_over_9_5", cat: "CORNERS", group: "Córners Totales", label: "Más de 9.5 Córners", prob: sim.pCornersO95, realisticOk: false, allowExploit: true },
+
+    { key: "cards_over_2_5", cat: "CARDS", group: "Tarjetas Totales", label: "Más de 2.5 Tarjetas", prob: sim.pCardsO25, realisticOk: true, allowExploit: true },
+    { key: "cards_over_3_5", cat: "CARDS", group: "Tarjetas Totales", label: "Más de 3.5 Tarjetas", prob: sim.pCardsO35, realisticOk: true, allowExploit: true },
+    { key: "cards_over_4_5", cat: "CARDS", group: "Tarjetas Totales", label: "Más de 4.5 Tarjetas", prob: sim.pCardsO45, realisticOk: false, allowExploit: true },
+
+    { key: "shots_over_21_5", cat: "SHOTS", group: "Remates & A Puerta", label: "Más de 21.5 Remates Totales", prob: sim.pShotsO215, realisticOk: true, allowExploit: true },
+    { key: "sot_over_7_5", cat: "SHOTS", group: "Remates & A Puerta", label: "Más de 7.5 Remates a Puerta", prob: sim.pSotO75, realisticOk: true, allowExploit: true }
   ];
 
-  return defs.filter(function(d) { return d.prob !== null && d.prob !== undefined && !isNaN(d.prob); }).map(function(d) {
-    var apiOdd = apiOdds[d.key] || null;
-    var manualOdd = manOdds[d.key] || null;
-    var activeOdd = manualOdd || apiOdd || null;
-    var fairOdd = 1 / d.prob;
-    var ev = activeOdd ? (d.prob * activeOdd - 1) : null;
+  return rawItems.filter(function(it) { return it.prob !== null && it.prob > 0.01; }).map(function(it) {
+    var apiOdd = b365[it.key] || null;
+    if (it.dnbBlocked && !it.dnbVerified) {
+      apiOdd = null;
+    }
+    var activeOdd = man[it.key] || apiOdd || null;
+    var fairOdd = 1 / it.prob;
+    var ev = activeOdd ? (it.prob * activeOdd - 1) : null;
+    var sourceText = man[it.key]
+      ? "Manual Bet365"
+      : (apiOdd ? srcLabel : (it.dnbBlocked ? "DNB Bloqueado (pendiente verificar cuota real)" : "Sin cotización abierta en API"));
+
     return {
-      cat: d.cat,
-      group: d.group,
-      key: d.key,
-      name: d.name,
-      prob: d.prob,
+      key: it.key,
+      cat: it.cat,
+      group: it.group,
+      marketLabel: it.label,
+      prob: it.prob,
       fairOdd: fairOdd,
-      apiOdd: apiOdd,
-      activeOdd: activeOdd,
-      oddOrigin: manualOdd ? "Manual Bet365" : (apiOdd ? "Bet365 (#8) API" : "Sin cuota Bet365"),
+      odd: activeOdd,
       ev: ev,
-      topAllowed: d.topAllowed
+      realisticOk: it.realisticOk,
+      allowExploit: it.allowExploit,
+      dnbBlocked: Boolean(it.dnbBlocked),
+      source: sourceText
     };
   });
 }
 
-function recomputeAndRender(forceSim) {
+function evaluateTopRealisticPicks(catalog) {
+  var minProb = (Number(document.getElementById("minProbSlider").value) || 65) / 100;
+  var minOdd = Number(document.getElementById("minOddSlider").value) || 1.15;
+  var maxOdd = Number(document.getElementById("maxOddSlider").value) || 2.20;
+
+  return catalog.filter(function(item) {
+    // Bloqueo estricto de Ganador sin Empate (DNB) en Apuestas TOP
+    if (item.dnbBlocked || item.key === "dnb_home" || item.key === "dnb_away") return false;
+    if (!item.realisticOk) return false;
+    if (item.prob <= minProb) return false;
+    if (item.odd && item.odd < minOdd) return false;
+    if (!item.odd && item.fairOdd < minOdd) return false;
+    if (item.odd && item.odd > maxOdd) return false;
+    if (!item.odd && item.fairOdd > maxOdd) return false;
+    return true;
+  }).sort(function(a, b) {
+    var scoreA = (a.prob * 100) + (a.ev !== null ? Math.max(-15, a.ev * 90) : 0);
+    var scoreB = (b.prob * 100) + (b.ev !== null ? Math.max(-15, b.ev * 90) : 0);
+    return scoreB - scoreA;
+  }).slice(0, 6);
+}
+
+function evaluateExploitValuePicks(catalog) {
+  return catalog.filter(function(item) {
+    // Bloqueo estricto de Ganador sin Empate (DNB) en Cuotas a Explotar
+    if (item.dnbBlocked || item.key === "dnb_home" || item.key === "dnb_away") return false;
+    if (!item.allowExploit) return false;
+    // Solo cuotas reales verificadas con ventaja positiva real (+EV > 0%)
+    if (!item.odd || item.ev === null || item.ev <= 0) return false;
+    return true;
+  }).sort(function(a, b) {
+    return b.ev - a.ev;
+  }).slice(0, 8);
+}
+
+function recomputeAndRender() {
   var f = fixturesData.find(function(x) { return x.id === selectedFixtureId; });
   if (!f) return;
   var bundle = rawBundleCache[f.id];
   if (!bundle) return;
 
-  if (forceSim || !simResultCache[f.id]) {
-    simResultCache[f.id] = executeOneMillionSimulations(bundle, f);
+  var sim = executeOneMillionSimulations(bundle, f);
+  currentSimResult = sim;
+  var catalog = buildFullMarketCatalog(f, bundle, sim);
+  var topRecs = evaluateTopRealisticPicks(catalog);
+  var exploitRecs = evaluateExploitValuePicks(catalog);
+  var b365 = (bundle.bet365Full && bundle.bet365Full.markets) ? bundle.bet365Full.markets : {};
+  var sq = bundle.squadProfile || { home: { rating: 76, tierLabel: "Estándar", domesticLeague: "Liga", domesticFactor: 0.9 }, away: { rating: 76, tierLabel: "Estándar", domesticLeague: "Liga", domesticFactor: 0.9 }, diff: 0 };
+
+  var sqBanner = document.getElementById("squadComparisonBanner");
+  if (sqBanner) {
+    sqBanner.style.display = "grid";
+    sqBanner.innerHTML =
+      '<div class="squad-box"><div style="font-size:11px;color:var(--muted);">PLANTILLA & LIGA LOCAL · ' + f.home.name + '</div>' +
+      '<strong>Rating ' + sq.home.rating + '/100</strong> · <span style="color:#93c5fd;">' + sq.home.tierLabel + '</span>' +
+      '<div style="font-size:11px;color:var(--muted);">Liga base: ' + sq.home.domesticLeague + ' (Coef. ' + sq.home.domesticFactor.toFixed(2) + 'x)</div></div>' +
+      '<div class="squad-box"><div style="font-size:11px;color:var(--muted);">PLANTILLA & LIGA VISITANTE · ' + f.away.name + '</div>' +
+      '<strong>Rating ' + sq.away.rating + '/100</strong> · <span style="color:#c4b5fd;">' + sq.away.tierLabel + '</span>' +
+      '<div style="font-size:11px;color:var(--muted);">Liga base: ' + sq.away.domesticLeague + ' (Coef. ' + sq.away.domesticFactor.toFixed(2) + 'x)</div></div>';
   }
-  renderAllViews(f, bundle, simResultCache[f.id]);
-}
 
-function setManualOdd(fixtureId, marketKey, valStr) {
-  if (!manualOddsByFixture[fixtureId]) manualOddsByFixture[fixtureId] = {};
-  var v = Number(valStr);
-  manualOddsByFixture[fixtureId][marketKey] = (v && v > 1.01) ? v : null;
+  document.getElementById("simKpis").innerHTML =
+    '<div class="kpi"><div class="k-label">1 · Victoria Local (' + f.home.name + ')</div><div class="k-val" style="color:var(--accent);">' + (sim.pHome * 100).toFixed(1) + '%</div><div style="font-size:11px;color:var(--muted);">Justa @' + (1 / sim.pHome).toFixed(2) + '</div></div>' +
+    '<div class="kpi"><div class="k-label">X · Empate</div><div class="k-val">' + (sim.pDraw * 100).toFixed(1) + '%</div><div style="font-size:11px;color:var(--muted);">Justa @' + (1 / sim.pDraw).toFixed(2) + '</div></div>' +
+    '<div class="kpi"><div class="k-label">2 · Victoria Visitante (' + f.away.name + ')</div><div class="k-val" style="color:var(--accent2);">' + (sim.pAway * 100).toFixed(1) + '%</div><div style="font-size:11px;color:var(--muted);">Justa @' + (1 / sim.pAway).toFixed(2) + '</div></div>' +
+    '<div class="kpi"><div class="k-label">xG Ajustado (' + sim.N.toLocaleString("es-ES") + ' sims)</div><div class="k-val">' + sim.xgH.toFixed(2) + ' - ' + sim.xgA.toFixed(2) + '</div><div style="font-size:11px;color:var(--muted);">O2.5: ' + (sim.pOver25 * 100).toFixed(1) + '% · BTTS: ' + (sim.pBtts * 100).toFixed(1) + '%</div></div>';
 
-  var basketItem = parlayBasket.find(function(b) { return b.fixtureId === fixtureId && b.marketKey === marketKey; });
-  if (basketItem && v && v > 1.01) {
-    basketItem.odd = v;
-    saveAndRenderBasket();
-  }
+  document.getElementById("statsTableBody").innerHTML = sim.projections.map(function(p) {
+    return '<tr><td><strong>' + p.name + '</strong></td><td>' + p.mean + '</td><td>' + p.range + '</td></tr>';
+  }).join("");
 
-  var f = fixturesData.find(function(x) { return x.id === fixtureId; });
-  if (f && rawBundleCache[fixtureId] && simResultCache[fixtureId]) {
-    renderAllViews(f, rawBundleCache[fixtureId], simResultCache[fixtureId]);
-  }
-}
+  document.getElementById("topScoresBody").innerHTML = sim.topScores.map(function(s, idx) {
+    var csOdd = b365["cs_" + s.score] || null;
+    var oddText = csOdd ? ("@" + csOdd.toFixed(2)) : ("Justa @" + (1 / s.prob).toFixed(2));
+    return '<tr><td>' + (idx + 1) + '</td><td><strong>' + s.score + '</strong></td><td>' + s.count.toLocaleString("es-ES") + '</td><td>' + (s.prob * 100).toFixed(2) + '%</td><td>' + oddText + '</td>' +
+      '<td><button class="btn btn-xs btn-primary" onclick="addScoreToBasket(\'' + s.score + '\',' + s.prob + ',' + (csOdd || (1 / s.prob)) + ')">+ Cesta</button></td></tr>';
+  }).join("");
 
-function renderAllViews(f, bundle, sim) {
-  renderSquadBanner(f, bundle, sim);
-  var markets = buildMarketsCatalog(f, bundle, sim);
-  renderTopRealisticPicks(f, bundle, sim, markets);
-  renderAllMarketsTab(f, bundle, markets);
-  renderSimTab(f, bundle, sim);
+  renderTopRealisticSection(f, topRecs);
+  renderValueExploitSection(f, exploitRecs);
+  renderAllMarketsSection(f, catalog);
   renderInjuries(bundle);
   renderPlayers(bundle);
   renderFormAndH2H(f, bundle);
 }
 
-function renderSquadBanner(f, bundle, sim) {
-  var banner = document.getElementById("squadComparisonBanner");
-  if (!bundle.homeSquad || !bundle.awaySquad) {
-    banner.style.display = "none";
+function renderTopRealisticSection(f, topRecs) {
+  var minProb = document.getElementById("minProbSlider").value;
+  var minOdd = Number(document.getElementById("minOddSlider").value).toFixed(2);
+  var maxOdd = Number(document.getElementById("maxOddSlider").value).toFixed(2);
+  document.getElementById("topSummaryBanner").innerHTML =
+    "🏆 <strong>Filtro TOP Realista Activo:</strong> Solo probabilidades <strong>&gt; " + minProb + "%</strong> · Rango de cuota <strong>@" + minOdd + " – @" + maxOdd + "</strong> · Mercados <em>Ganador sin Empate (DNB)</em> bloqueados por seguridad.";
+
+  if (!topRecs.length) {
+    document.getElementById("topRealisticList").innerHTML = '<div style="color:var(--muted);padding:12px;">Ningún mercado supera simultáneamente el umbral de probabilidad &gt;' + minProb + '% y cuota entre @' + minOdd + ' y @' + maxOdd + ' (excluyendo DNB). Revisa la pestaña <strong>💎 Cuotas a Explotar</strong> o ajusta el filtro en Configuración.</div>';
     return;
   }
-  var hs = bundle.homeSquad;
-  var as = bundle.awaySquad;
-  var edge = sim.squadEdgeInfo || { homeAdjPct: 0, awayAdjPct: 0 };
-  var hModStr = edge.homeAdjPct >= 0 ? "+" + edge.homeAdjPct + "%" : edge.homeAdjPct + "%";
-  var aModStr = edge.awayAdjPct >= 0 ? "+" + edge.awayAdjPct + "%" : edge.awayAdjPct + "%";
 
-  banner.style.display = "grid";
-  banner.innerHTML =
-    '<div class="squad-box">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-        '<strong style="font-size:12.5px;">🏠 ' + f.home.name + '</strong>' +
-        '<span style="font-size:11.5px;font-weight:700;color:' + hs.tierColor + ';">Rating ' + hs.rating + ' · ' + hs.tierLabel + '</span>' +
+  document.getElementById("topRealisticList").innerHTML = topRecs.map(function(item) {
+    var oddVal = item.odd || Number(item.fairOdd.toFixed(2));
+    var evBadge = item.ev !== null
+      ? '<span class="badge ' + (item.ev > 0 ? '' : 'warn') + '">EV: ' + (item.ev >= 0 ? '+' : '') + (item.ev * 100).toFixed(1) + '%</span>'
+      : '<span class="badge blue">Cuota Justa @' + item.fairOdd.toFixed(2) + '</span>';
+
+    return '<div class="tip-card">' +
+      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">' +
+        '<div><strong>' + item.marketLabel + '</strong><div style="font-size:11.5px;color:var(--muted);">' + item.group + ' · ' + item.source + '</div></div>' +
+        '<div class="row-inline">' +
+          '<span class="badge">Prob. ' + (item.prob * 100).toFixed(1) + '%</span>' +
+          evBadge +
+          '<input type="number" step="0.01" min="1.01" class="odd-input" value="' + (item.odd ? item.odd.toFixed(2) : '') + '" placeholder="@' + item.fairOdd.toFixed(2) + '" onchange="setManualOdd(' + f.id + ', \'' + item.key + '\', this.value)" />' +
+          '<button class="btn btn-sm btn-primary" onclick="addCatalogItemToBasket(' + f.id + ', \'' + item.key + '\', ' + item.prob + ', ' + oddVal + ', \'' + item.marketLabel.replace(/'/g, "") + '\', \'' + item.source.replace(/'/g, "") + '\')">+ Cesta</button>' +
+        '</div>' +
       '</div>' +
-      '<div style="font-size:11px;color:var(--muted);margin-top:3px;">' + hs.sourceDetail + ' · Ajuste xG plantilla: <strong style="color:var(--text);">' + hModStr + '</strong></div>' +
-    '</div>' +
-    '<div class="squad-box">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-        '<strong style="font-size:12.5px;">✈️ ' + f.away.name + '</strong>' +
-        '<span style="font-size:11.5px;font-weight:700;color:' + as.tierColor + ';">Rating ' + as.rating + ' · ' + as.tierLabel + '</span>' +
-      '</div>' +
-      '<div style="font-size:11px;color:var(--muted);margin-top:3px;">' + as.sourceDetail + ' · Ajuste xG plantilla: <strong style="color:var(--text);">' + aModStr + '</strong></div>' +
     '</div>';
+  }).join("");
 }
 
-function buildReasoningText(f, bundle, sim, m) {
-  var hGames = bundle.homeMatches || [];
-  var aGames = bundle.awayMatches || [];
-  var hUnbeaten = hGames.filter(function(x) { return x.gf >= x.ga; }).length;
-  var aConcededAvg = aGames.length ? (aGames.reduce(function(acc, x) { return acc + x.ga; }, 0) / aGames.length).toFixed(2) : "—";
-  var hScoredAvg = hGames.length ? (hGames.reduce(function(acc, x) { return acc + x.gf; }, 0) / hGames.length).toFixed(2) : "—";
-  var hs = bundle.homeSquad ? bundle.homeSquad.rating : 76;
-  var as = bundle.awaySquad ? bundle.awaySquad.rating : 76;
+function renderValueExploitSection(f, exploitRecs) {
+  var banner = document.getElementById("valueExploitBanner");
+  var listEl = document.getElementById("valueExploitList");
+  if (!banner || !listEl) return;
 
-  if (m.key === "homeWin" || m.key === "dc1X" || m.key === "dnb1") {
-    return f.home.name + " (Plantilla " + hs + " vs " + as + ") suma " + hUnbeaten + "/" + hGames.length + " partidos recientes sin perder y promedia " + hScoredAvg + " goles a favor frente a una defensa que encaja " + aConcededAvg + " goles/partido.";
-  }
-  if (m.key === "awayWin" || m.key === "dcX2" || m.key === "dnb2") {
-    return f.away.name + " (Plantilla " + as + " vs " + hs + ") presenta superioridad estructural y de xG proyectado (" + sim.xgA.toFixed(2) + " vs " + sim.xgH.toFixed(2) + ") tras 1.000.000 de simulaciones.";
-  }
-  if (m.key.indexOf("over") === 0 || m.key.indexOf("btts") === 0 || m.key.indexOf("combo") === 0) {
-    return "xG combinado proyectado de " + (sim.xgH + sim.xgA).toFixed(2) + " goles ponderando forma reciente y jerarquía de plantilla (" + hs + " vs " + as + ").";
-  }
-  if (m.key.indexOf("under") === 0) {
-    return "Ritmo cerrado proyectado (" + (sim.xgH + sim.xgA).toFixed(2) + " xG totales) con baja frecuencia de marcadores abultados en el millón de simulaciones.";
-  }
-  if (m.key.indexOf("corners") === 0) {
-    return "Proyección combinada de saque de esquina respaldada por el historial real de córners de los últimos partidos de ambos conjuntos.";
-  }
-  if (m.key.indexOf("cards") === 0) {
-    return "Tendencia disciplinaria real observada en los registros brutos recientes de ambos equipos ponderados por decaimiento temporal.";
-  }
-  return "Alta estabilidad estadística en 1.000.000 de iteraciones sobre registros históricos reales y rating de plantilla.";
-}
+  banner.innerHTML =
+    "💎 <strong>Cuotas a Explotar (Mayor Diferencia de %EV Real):</strong> Ordenadas de mayor a menor ventaja matemática positiva (<code>%EV = Prob. Real × Cuota Bet365 − 1</code>). Solo usa cuotas reales recibidas de Bet365/The Odds API o introducidas por ti (DNB excluido).";
 
-function renderTopRealisticPicks(f, bundle, sim, markets) {
-  var minProb = (Number(document.getElementById("minProbSlider").value) || 58) / 100;
-  var maxOdd = Number(document.getElementById("maxOddSlider").value) || 3.20;
-  var bankroll = Number(document.getElementById("bankrollInput").value) || 1000;
-
-  var realisticPool = markets.filter(function(m) {
-    if (!m.topAllowed) return false;
-    if (m.prob < minProb) return false;
-    if (m.activeOdd && m.activeOdd > maxOdd) return false;
-    if (!m.activeOdd && m.fairOdd > maxOdd) return false;
-    return true;
-  }).map(function(m) {
-    var evBonus = m.ev !== null ? Math.max(-15, Math.min(25, m.ev * 100)) : 0;
-    var realismScore = (m.prob * 100 * 0.85) + evBonus;
-    var kellyQuarter = 0;
-    if (m.activeOdd && m.ev > 0) {
-      var b = m.activeOdd - 1;
-      kellyQuarter = Math.max(0, ((m.prob * b - (1 - m.prob)) / b) * 0.25);
-    }
-    return Object.assign({}, m, {
-      realismScore: realismScore,
-      stakePct: kellyQuarter * 100,
-      stakeEur: bankroll * kellyQuarter,
-      reason: buildReasoningText(f, bundle, sim, m)
-    });
-  }).sort(function(a, b) {
-    var aVal = (a.activeOdd && a.ev > 0) ? 1 : 0;
-    var bVal = (b.activeOdd && b.ev > 0) ? 1 : 0;
-    if (aVal !== bVal) return bVal - aVal;
-    return b.realismScore - a.realismScore;
-  });
-
-  var topList = realisticPool.slice(0, 6);
-
-  var bannerHtml = '<strong>🏆 Filtro TOP Realista + Nivel de Plantilla (' + sim.N.toLocaleString("es-ES") + ' simulaciones en ' + sim.elapsedMs + ' ms)</strong><br/>' +
-    '<span style="font-size:12px;color:var(--muted);">' +
-    'Solo se muestran mercados con <strong>Probabilidad ≥ ' + Math.round(minProb * 100) + '%</strong> y <strong>Cuota ≤ @' + maxOdd.toFixed(2) + '</strong>. ' +
-    'Las líneas extremas (Over 4.5/5.5 goles o marcadores exactos) quedan excluidas de TOP para evitar recomendaciones irreales.' +
-    '</span>';
-  document.getElementById("topSummaryBanner").innerHTML = bannerHtml;
-
-  if (!topList.length) {
-    document.getElementById("topRealisticList").innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px;">Ningún mercado supera el ' + Math.round(minProb * 100) + '% de probabilidad con cuota ≤ @' + maxOdd.toFixed(2) + ' en este partido. Baja ligeramente el deslizador «Probabilidad Mínima TOP» (por ejemplo a 52%) o revisa la pestaña «Todos los Mercados Bet365».</div>';
+  if (!exploitRecs.length) {
+    listEl.innerHTML = '<div style="color:var(--muted);padding:12px;">No se han detectado cuotas reales de Bet365 con ventaja positiva (+EV &gt; 0%) en este partido todavía. Si tienes otras cuotas abiertas en Bet365, introdúcelas en <strong>«📋 Todos los Mercados Bet365»</strong> para calcular su %EV al instante.</div>';
     return;
   }
 
-  document.getElementById("topRealisticList").innerHTML = topList.map(function(item, idx) {
-    var hasValue = item.activeOdd && item.ev > 0;
-    var badgeHtml = hasValue
-      ? '<span class="badge">🟢 TOP #' + (idx + 1) + ' · REALISTA + VALOR</span>'
-      : '<span class="badge blue">🛡️ TOP #' + (idx + 1) + ' · ALTA PROBABILIDAD (' + (item.prob * 100).toFixed(1) + '%)</span>';
-
-    var evHtml = item.ev !== null
-      ? '<strong style="color:' + (item.ev > 0 ? '#34d399' : '#f87171') + ';">' + (item.ev >= 0 ? '+' : '') + (item.ev * 100).toFixed(2) + '%</strong>'
-      : '<span style="color:var(--muted);">Sin cuota Bet365</span>';
-
-    var oddVal = item.activeOdd ? item.activeOdd.toFixed(2) : "";
-    var basketOddToUse = item.activeOdd || Number(item.fairOdd.toFixed(2));
-
-    return '<div class="tip-card" style="border-color:' + (hasValue ? 'rgba(16,185,129,0.65)' : 'rgba(59,130,246,0.45)') + ';">' +
+  listEl.innerHTML = exploitRecs.map(function(item, idx) {
+    var impProb = (1 / item.odd) * 100;
+    var realProb = item.prob * 100;
+    var diffProb = realProb - impProb;
+    return '<div class="tip-card" style="border-color:rgba(139,92,246,0.55);background:linear-gradient(135deg, rgba(139,92,246,0.12), rgba(16,185,129,0.08));">' +
       '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">' +
         '<div>' +
-          '<div style="margin-bottom:4px;">' + badgeHtml + '</div>' +
-          '<strong style="font-size:14px;">' + item.name + '</strong>' +
-          '<div style="font-size:11.5px;color:#cbd5e1;margin-top:3px;">💡 ' + item.reason + '</div>' +
+          '<span class="badge purple" style="margin-right:6px;">#' + (idx + 1) + ' · EV +' + (item.ev * 100).toFixed(2) + '%</span>' +
+          '<strong>' + item.marketLabel + '</strong>' +
+          '<div style="font-size:11.5px;color:var(--muted);margin-top:3px;">' +
+            'Prob. Real: <strong style="color:#fff;">' + realProb.toFixed(1) + '%</strong> vs Implícita Casa: <strong>' + impProb.toFixed(1) + '%</strong> ' +
+            '(<span style="color:#34d399;">+' + diffProb.toFixed(1) + '% margen a favor</span>) · Cuota Justa @' + item.fairOdd.toFixed(2) + ' · ' + item.source +
+          '</div>' +
         '</div>' +
-        '<div class="row-inline" style="flex-wrap:wrap;">' +
-          '<span style="font-size:11px;color:var(--muted);">Bet365:</span>' +
-          '<input type="number" step="0.01" min="1.01" class="odd-input" placeholder="—" value="' + oddVal + '" onchange="setManualOdd(' + f.id + ', \'' + item.key + '\', this.value)" />' +
-          '<button class="btn btn-primary btn-sm" onclick="addToBasket(' + f.id + ', \'' + escapeQuotes(f.home.name + ' vs ' + f.away.name) + '\', \'' + item.key + '\', \'' + escapeQuotes(item.name) + '\', ' + basketOddToUse + ', ' + item.prob + ')">+ Cesta</button>' +
+        '<div class="row-inline">' +
+          '<strong style="font-size:15px;color:#34d399;">@' + item.odd.toFixed(2) + '</strong>' +
+          '<button class="btn btn-sm btn-purple" onclick="addCatalogItemToBasket(' + f.id + ', \'' + item.key + '\', ' + item.prob + ', ' + item.odd + ', \'' + item.marketLabel.replace(/'/g, "") + '\', \'' + item.source.replace(/'/g, "") + '\')">+ Cesta</button>' +
         '</div>' +
-      '</div>' +
-      '<div style="font-size:12px;color:var(--muted);margin-top:8px;display:flex;flex-wrap:wrap;gap:14px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">' +
-        '<span>Prob. 1M Sims: <strong style="color:var(--text);">' + (item.prob * 100).toFixed(1) + '%</strong></span>' +
-        '<span>Cuota Justa: <strong style="color:var(--text);">@' + item.fairOdd.toFixed(2) + '</strong></span>' +
-        '<span>Origen Cuota: <strong style="color:var(--text);">' + item.oddOrigin + '</strong></span>' +
-        '<span>Ventaja (EV): ' + evHtml + '</span>' +
-        '<span>Stake Kelly: <strong style="color:var(--text);">' + (hasValue ? item.stakeEur.toFixed(2) + ' €' : '—') + '</strong></span>' +
       '</div>' +
     '</div>';
   }).join("");
 }
 
 function filterMarketCategory(cat, btn) {
-  activeMarketCategory = cat;
+  activeMarketCatFilter = cat;
   document.querySelectorAll("#marketCatPills .pill-btn").forEach(function(b) { b.classList.remove("active"); });
   if (btn) btn.classList.add("active");
+  recomputeAndRender();
+}
+
+function renderAllMarketsSection(f, catalog) {
+  var filtered = activeMarketCatFilter === "ALL"
+    ? catalog
+    : catalog.filter(function(it) { return it.cat === activeMarketCatFilter; });
+
+  var groups = {};
+  filtered.forEach(function(it) {
+    if (!groups[it.group]) groups[it.group] = [];
+    groups[it.group].push(it);
+  });
+
+  var html = "";
+  Object.keys(groups).forEach(function(gTitle) {
+    html += '<div class="market-group-card"><div class="market-group-title"><span>' + gTitle + '</span></div>' +
+      '<table><thead><tr><th>Selección</th><th>Prob. Real</th><th>Justa</th><th>Cuota Bet365</th><th>EV</th><th>Cesta</th></tr></thead><tbody>';
+
+    groups[gTitle].forEach(function(it) {
+      var oddVal = it.odd || Number(it.fairOdd.toFixed(2));
+      var evStr = it.ev !== null
+        ? '<span style="color:' + (it.ev > 0 ? '#34d399' : '#f87171') + ';font-weight:700;">' + (it.ev >= 0 ? '+' : '') + (it.ev * 100).toFixed(1) + '%</span>'
+        : '—';
+
+      html += '<tr>' +
+        '<td><strong>' + it.marketLabel + '</strong></td>' +
+        '<td>' + (it.prob * 100).toFixed(1) + '%</td>' +
+        '<td>@' + it.fairOdd.toFixed(2) + '</td>' +
+        '<td><input type="number" step="0.01" min="1.01" class="odd-input" value="' + (it.odd ? it.odd.toFixed(2) : '') + '" placeholder="—" onchange="setManualOdd(' + f.id + ', \'' + it.key + '\', this.value)" /></td>' +
+        '<td>' + evStr + '</td>' +
+        '<td><button class="btn btn-xs btn-primary" onclick="addCatalogItemToBasket(' + f.id + ', \'' + it.key + '\', ' + it.prob + ', ' + oddVal + ', \'' + it.marketLabel.replace(/'/g, "") + '\', \'' + it.source.replace(/'/g, "") + '\')">+ Cesta</button></td>' +
+      '</tr>';
+    });
+
+    html += '</tbody></table></div>';
+  });
+
+  document.getElementById("allMarketsContainer").innerHTML = html || '<div style="color:var(--muted);">No hay mercados en esta categoría.</div>';
+}
+
+function setManualOdd(fixtureId, marketKey, valStr) {
+  if (!manualOddsByFixture[fixtureId]) manualOddsByFixture[fixtureId] = {};
+  var v = Number(valStr);
+  manualOddsByFixture[fixtureId][marketKey] = (v && v > 1.01) ? v : null;
+  recomputeAndRender();
+}
+
+function addCatalogItemToBasket(fixtureId, key, prob, odd, label, source) {
+  var f = fixturesData.find(function(x) { return x.id === fixtureId; }) || allDayFixturesData.find(function(x) { return x.id === fixtureId; });
+  var mName = f ? (f.home.name + " vs " + f.away.name) : ("Partido #" + fixtureId);
+  addToBasket({
+    id: fixtureId + "_" + key,
+    fixtureId: fixtureId,
+    matchName: mName,
+    marketLabel: label,
+    prob: prob,
+    odd: Number(odd) || 1.50,
+    source: source
+  });
+}
+
+function addScoreToBasket(score, prob, odd) {
   var f = fixturesData.find(function(x) { return x.id === selectedFixtureId; });
-  if (f && rawBundleCache[f.id] && simResultCache[f.id]) {
-    var markets = buildMarketsCatalog(f, rawBundleCache[f.id], simResultCache[f.id]);
-    renderAllMarketsTab(f, rawBundleCache[f.id], markets);
+  if (!f) return;
+  addToBasket({
+    id: f.id + "_cs_" + score,
+    fixtureId: f.id,
+    matchName: f.home.name + " vs " + f.away.name,
+    marketLabel: "Marcador Exacto " + score,
+    prob: prob,
+    odd: Number(odd) || Number((1 / prob).toFixed(2)),
+    source: "Marcador Exacto"
+  });
+}
+
+function addToBasket(item) {
+  var idx = basketItems.findIndex(function(x) { return x.id === item.id; });
+  if (idx !== -1) {
+    basketItems[idx] = item;
+  } else {
+    basketItems.push(item);
+  }
+  renderBasket();
+}
+
+function removeFromBasket(id) {
+  basketItems = basketItems.filter(function(x) { return x.id !== id; });
+  renderBasket();
+}
+
+function updateBasketItemOdd(id, valStr) {
+  var v = Number(valStr);
+  if (!v || v <= 1.0) return;
+  var it = basketItems.find(function(x) { return x.id === id; });
+  if (it) {
+    it.odd = v;
+    renderBasket();
   }
 }
 
-function renderAllMarketsTab(f, bundle, markets) {
-  var filtered = activeMarketCategory === "ALL"
-    ? markets
-    : markets.filter(function(m) { return m.cat === activeMarketCategory; });
+function clearBasket() {
+  basketItems = [];
+  renderBasket();
+}
 
-  var groups = {};
-  filtered.forEach(function(m) {
-    if (!groups[m.group]) groups[m.group] = [];
-    groups[m.group].push(m);
+function loadSavedTicketsFromStorage() {
+  try {
+    var raw = localStorage.getItem("qb_saved_tickets_v3");
+    savedTicketsHistory = raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    savedTicketsHistory = [];
+  }
+  renderSavedTickets();
+}
+
+function persistSavedTickets() {
+  try {
+    localStorage.setItem("qb_saved_tickets_v3", JSON.stringify(savedTicketsHistory.slice(0, 25)));
+  } catch (e) {}
+}
+
+function saveCurrentBasketTicket() {
+  if (!basketItems.length) {
+    document.getElementById("basketToast").textContent = "⚠️ Añade al menos una selección a la cesta antes de guardar.";
+    return;
+  }
+  var nameInp = document.getElementById("savedTicketNameInput");
+  var customName = nameInp && nameInp.value.trim() ? nameInp.value.trim() : ("Combinada " + new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }));
+  var totalOdd = 1;
+  var totalProb = 1;
+  basketItems.forEach(function(it) {
+    totalOdd *= it.odd;
+    totalProb *= it.prob;
   });
+  var stake = Number(document.getElementById("basketStakeInput").value) || 20;
 
-  var html = Object.keys(groups).map(function(gTitle) {
-    var rows = groups[gTitle].map(function(m) {
-      var oddVal = m.activeOdd ? m.activeOdd.toFixed(2) : "";
-      var evStr = m.ev !== null
-        ? '<span style="color:' + (m.ev > 0 ? '#34d399' : '#f87171') + ';font-weight:700;">' + (m.ev >= 0 ? '+' : '') + (m.ev * 100).toFixed(1) + '%</span>'
-        : '<span style="color:var(--muted);">—</span>';
-      var oddForBasket = m.activeOdd || Number(m.fairOdd.toFixed(2));
-      return '<tr>' +
-        '<td><strong>' + m.name + '</strong><div style="font-size:10.5px;color:var(--muted);">' + m.oddOrigin + '</div></td>' +
-        '<td><strong>' + (m.prob * 100).toFixed(1) + '%</strong></td>' +
-        '<td>@' + m.fairOdd.toFixed(2) + '</td>' +
-        '<td><input type="number" step="0.01" min="1.01" class="odd-input" placeholder="—" value="' + oddVal + '" onchange="setManualOdd(' + f.id + ', \'' + m.key + '\', this.value)" /></td>' +
-        '<td>' + evStr + '</td>' +
-        '<td><button class="btn btn-primary btn-xs" onclick="addToBasket(' + f.id + ', \'' + escapeQuotes(f.home.name + ' vs ' + f.away.name) + '\', \'' + m.key + '\', \'' + escapeQuotes(m.name) + '\', ' + oddForBasket + ', ' + m.prob + ')">+ Cesta</button></td>' +
-      '</tr>';
-    }).join("");
+  savedTicketsHistory.unshift({
+    id: "t_" + Date.now(),
+    name: customName,
+    date: new Date().toLocaleDateString("es-ES"),
+    totalOdd: Number(totalOdd.toFixed(2)),
+    totalProb: Number((totalProb * 100).toFixed(2)),
+    stake: stake,
+    potential: Number((stake * totalOdd).toFixed(2)),
+    status: "PENDING",
+    items: basketItems.map(function(x) { return Object.assign({}, x); })
+  });
+  persistSavedTickets();
+  if (nameInp) nameInp.value = "";
+  renderSavedTickets();
+  document.getElementById("basketToast").textContent = "💾 Combinada guardada en historial.";
+  setTimeout(function() { document.getElementById("basketToast").textContent = ""; }, 2500);
+}
 
-    return '<div class="market-group-card">' +
-      '<div class="market-group-title"><span>' + gTitle + '</span><span style="font-size:11px;color:var(--muted);">Bet365 (#8)</span></div>' +
-      '<table><thead><tr><th>Selección</th><th>Prob. 1M</th><th>Justa</th><th>Cuota Bet365</th><th>EV</th><th>Combinar</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+function loadTicketIntoBasket(ticketId) {
+  var t = savedTicketsHistory.find(function(x) { return x.id === ticketId; });
+  if (!t || !Array.isArray(t.items)) return;
+  basketItems = t.items.map(function(x) { return Object.assign({}, x); });
+  if (t.stake) {
+    var stInp = document.getElementById("basketStakeInput");
+    if (stInp) stInp.value = t.stake;
+  }
+  renderBasket();
+  document.getElementById("basketToast").textContent = "📥 Combinada «" + t.name + "» cargada en la cesta.";
+  setTimeout(function() { document.getElementById("basketToast").textContent = ""; }, 2500);
+}
+
+function setTicketResultStatus(ticketId, status) {
+  var t = savedTicketsHistory.find(function(x) { return x.id === ticketId; });
+  if (!t) return;
+  t.status = status;
+  persistSavedTickets();
+  renderSavedTickets();
+}
+
+function deleteSavedTicket(ticketId) {
+  savedTicketsHistory = savedTicketsHistory.filter(function(x) { return x.id !== ticketId; });
+  persistSavedTickets();
+  renderSavedTickets();
+}
+
+function clearSavedTickets() {
+  savedTicketsHistory = [];
+  persistSavedTickets();
+  renderSavedTickets();
+}
+
+function renderSavedTickets() {
+  var listEl = document.getElementById("savedTicketsList");
+  if (!listEl) return;
+  if (!savedTicketsHistory.length) {
+    listEl.innerHTML = '<div style="font-size:11px;color:var(--muted);padding:6px 0;">Aún no has guardado combinadas.</div>';
+    return;
+  }
+
+  var settled = savedTicketsHistory.filter(function(t) { return t.status === "WON" || t.status === "LOST"; });
+  var wonCount = settled.filter(function(t) { return t.status === "WON"; }).length;
+  var netProfit = 0;
+  var totalStaked = 0;
+  settled.forEach(function(t) {
+    totalStaked += (t.stake || 0);
+    if (t.status === "WON") netProfit += ((t.stake || 0) * (t.totalOdd || 1) - (t.stake || 0));
+    else if (t.status === "LOST") netProfit -= (t.stake || 0);
+  });
+  var yieldPct = totalStaked > 0 ? ((netProfit / totalStaked) * 100).toFixed(1) : "0.0";
+
+  var summaryHtml = '<div style="font-size:11px;background:var(--panel3);border:1px solid var(--border);border-radius:7px;padding:6px 8px;margin-bottom:6px;display:flex;justify-content:space-between;">' +
+    '<span>Aciertos: <strong style="color:#34d399;">' + wonCount + '/' + settled.length + '</strong></span>' +
+    '<span>Neto: <strong style="color:' + (netProfit >= 0 ? '#34d399' : '#f87171') + ';">' + (netProfit >= 0 ? '+' : '') + netProfit.toFixed(2) + ' €</strong> (' + yieldPct + '% yield)</span>' +
+  '</div>';
+
+  var cardsHtml = savedTicketsHistory.map(function(t) {
+    var stBadge = t.status === "WON"
+      ? '<span class="badge">✅ Verde</span>'
+      : (t.status === "LOST" ? '<span class="badge err">❌ Rojo</span>' : '<span class="badge warn">⏳ Pendiente</span>');
+
+    return '<div class="basket-item" style="padding:7px 9px;margin-bottom:6px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">' +
+        '<strong style="font-size:12px;">' + t.name + '</strong>' +
+        stBadge +
+      '</div>' +
+      '<div style="font-size:11px;color:var(--muted);margin-top:2px;">' +
+        t.date + ' · ' + (t.items ? t.items.length : 0) + ' sel. · Cuota <strong style="color:var(--accent);">@' + Number(t.totalOdd || 1).toFixed(2) + '</strong> · Stake ' + (t.stake || 0) + '€' +
+      '</div>' +
+      '<div style="display:flex;gap:4px;margin-top:5px;flex-wrap:wrap;">' +
+        '<button class="btn btn-xs btn-blue" onclick="loadTicketIntoBasket(\'' + t.id + '\')">Cargar</button>' +
+        '<button class="btn btn-xs" onclick="setTicketResultStatus(\'' + t.id + '\', \'WON\')">Verde</button>' +
+        '<button class="btn btn-xs" onclick="setTicketResultStatus(\'' + t.id + '\', \'LOST\')">Rojo</button>' +
+        '<button class="btn btn-xs btn-danger" onclick="deleteSavedTicket(\'' + t.id + '\')">✕</button>' +
+      '</div>' +
     '</div>';
   }).join("");
 
-  document.getElementById("allMarketsContainer").innerHTML = html || '<div style="color:var(--muted);font-size:13px;">Sin mercados disponibles en esta categoría.</div>';
+  listEl.innerHTML = summaryHtml + cardsHtml;
 }
 
-function renderSimTab(f, bundle, sim) {
-  var p = sim.probs;
-  var exactOdds = (bundle.bet365 && bundle.bet365.exactScoreOdds) ? bundle.bet365.exactScoreOdds : {};
+function autoFillBasketWithSafeTop() {
+  var added = 0;
+  fixturesData.forEach(function(f) {
+    var b = rawBundleCache[f.id];
+    if (!b) return;
+    var s = executeOneMillionSimulations(b, f);
+    var cat = buildFullMarketCatalog(f, b, s);
+    var top = evaluateTopRealisticPicks(cat);
+    if (top.length) {
+      var bp = top[0];
+      var useOdd = bp.odd || Number(bp.fairOdd.toFixed(2));
+      addCatalogItemToBasket(f.id, bp.key, bp.prob, useOdd, bp.marketLabel, bp.source);
+      added++;
+    }
+  });
+  document.getElementById("basketToast").textContent = added > 0
+    ? ("✅ Añadidas " + added + " selecciones TOP seguras.")
+    : "⚠️ Simula primero los partidos para auto-rellenar.";
+}
 
-  document.getElementById("simKpis").innerHTML =
-    '<div class="kpi"><div class="k-label">1 · Local (' + f.home.name + ')</div><div class="k-val" style="color:var(--accent);">' + (p.homeWin * 100).toFixed(1) + '%</div><div style="font-size:11px;color:var(--muted);">Justa @' + (1 / p.homeWin).toFixed(2) + '</div></div>' +
-    '<div class="kpi"><div class="k-label">X · Empate</div><div class="k-val">' + (p.draw * 100).toFixed(1) + '%</div><div style="font-size:11px;color:var(--muted);">Justa @' + (1 / p.draw).toFixed(2) + '</div></div>' +
-    '<div class="kpi"><div class="k-label">2 · Visitante (' + f.away.name + ')</div><div class="k-val" style="color:var(--accent2);">' + (p.awayWin * 100).toFixed(1) + '%</div><div style="font-size:11px;color:var(--muted);">Justa @' + (1 / p.awayWin).toFixed(2) + '</div></div>' +
-    '<div class="kpi"><div class="k-label">xG Ponderado + Plantilla</div><div class="k-val">' + sim.xgH.toFixed(2) + ' - ' + sim.xgA.toFixed(2) + '</div><div style="font-size:11px;color:var(--muted);">1M sims en ' + sim.elapsedMs + ' ms</div></div>';
+function renderBasket() {
+  var listEl = document.getElementById("basketItemsList");
+  document.getElementById("basketCountBadge").textContent = basketItems.length + " sel.";
 
-  document.getElementById("statsTableBody").innerHTML = sim.projections.map(function(pr) {
-    return '<tr><td><strong>' + pr.name + '</strong></td><td>' + pr.mean + '</td><td>' + pr.range + '</td></tr>';
+  if (!basketItems.length) {
+    listEl.innerHTML = '<div style="color:var(--muted);font-size:12px;text-align:center;padding:18px 8px;">Tu cesta está vacía. Pulsa <strong>«+ Cesta»</strong> en cualquier mercado o partido del día para combinar cuotas.</div>';
+    document.getElementById("basketTotalOdd").textContent = "@1.00";
+    document.getElementById("basketTotalProb").textContent = "—";
+    document.getElementById("basketTotalEv").textContent = "—";
+    document.getElementById("basketPotentialReturn").textContent = "0.00 €";
+    return;
+  }
+
+  var totalOdd = 1;
+  var totalProb = 1;
+
+  listEl.innerHTML = basketItems.map(function(it) {
+    totalOdd *= it.odd;
+    totalProb *= it.prob;
+    return '<div class="basket-item">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">' +
+        '<div>' +
+          '<div style="font-size:11px;color:var(--muted);">' + it.matchName + '</div>' +
+          '<strong style="font-size:12.5px;color:#fff;">' + it.marketLabel + '</strong>' +
+          '<div style="font-size:11px;color:#34d399;">Prob: ' + (it.prob * 100).toFixed(1) + '%</div>' +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">' +
+          '<button class="btn btn-xs btn-danger" onclick="removeFromBasket(\'' + it.id + '\')" title="Quitar">✕</button>' +
+          '<input type="number" step="0.01" min="1.01" class="odd-input" value="' + it.odd.toFixed(2) + '" onchange="updateBasketItemOdd(\'' + it.id + '\', this.value)" />' +
+        '</div>' +
+      '</div>' +
+    '</div>';
   }).join("");
 
-  document.getElementById("topScoresBody").innerHTML = sim.topScores.map(function(s, idx) {
-    var bOdd = exactOdds[s.score] || null;
-    var oddDisp = bOdd ? '@' + bOdd.toFixed(2) : '— (Justa @' + (1 / s.prob).toFixed(2) + ')';
-    var oddForBasket = bOdd || Number((1 / s.prob).toFixed(2));
-    return '<tr>' +
-      '<td>' + (idx + 1) + '</td>' +
-      '<td><strong>' + s.score + '</strong></td>' +
-      '<td>' + s.count.toLocaleString("es-ES") + '</td>' +
-      '<td>' + (s.prob * 100).toFixed(2) + '%</td>' +
-      '<td>' + oddDisp + '</td>' +
-      '<td><button class="btn btn-primary btn-xs" onclick="addToBasket(' + f.id + ', \'' + escapeQuotes(f.home.name + ' vs ' + f.away.name) + '\', \'exact_' + s.score + '\', \'Marcador Exacto ' + s.score + '\', ' + oddForBasket + ', ' + s.prob + ')">+ Cesta</button></td>' +
-    '</tr>';
-  }).join("");
+  var evTotal = (totalProb * totalOdd) - 1;
+  var stake = Number(document.getElementById("basketStakeInput").value) || 0;
+  var potential = stake * totalOdd;
+
+  document.getElementById("basketTotalOdd").textContent = "@" + totalOdd.toFixed(2);
+  document.getElementById("basketTotalProb").textContent = (totalProb * 100).toFixed(2) + "%";
+  document.getElementById("basketTotalEv").innerHTML = '<span style="color:' + (evTotal >= 0 ? '#34d399' : '#f87171') + ';">' + (evTotal >= 0 ? '+' : '') + (evTotal * 100).toFixed(2) + '%</span>';
+  document.getElementById("basketPotentialReturn").textContent = potential.toFixed(2) + " €";
+}
+
+function applyKellyToBasket() {
+  if (!basketItems.length) return;
+  var totalOdd = 1;
+  var totalProb = 1;
+  basketItems.forEach(function(it) {
+    totalOdd *= it.odd;
+    totalProb *= it.prob;
+  });
+  var b = totalOdd - 1;
+  if (b <= 0) return;
+  var kelly = ((totalProb * b) - (1 - totalProb)) / b;
+  var fracKelly = Math.max(0, kelly * 0.25);
+  var bankroll = Number(document.getElementById("bankrollInput").value) || 1000;
+  var recStake = Math.round(bankroll * fracKelly * 100) / 100;
+  document.getElementById("basketStakeInput").value = recStake > 0 ? recStake : 5;
+  renderBasket();
+}
+
+function copyBasketTicket() {
+  if (!basketItems.length) return;
+  var lines = ["🎫 TICKET COMBINADA QUANTBET v3"];
+  var totalOdd = 1;
+  basketItems.forEach(function(it, idx) {
+    totalOdd *= it.odd;
+    lines.push((idx + 1) + ". " + it.matchName + " -> " + it.marketLabel + " @" + it.odd.toFixed(2) + " (Prob: " + (it.prob * 100).toFixed(1) + "%)");
+  });
+  lines.push("Cuota Total: @" + totalOdd.toFixed(2));
+  var text = lines.join(String.fromCharCode(10));
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  document.body.removeChild(ta);
+  document.getElementById("basketToast").textContent = "📋 Ticket copiado al portapapeles";
+  setTimeout(function() { document.getElementById("basketToast").textContent = ""; }, 2500);
 }
 
 function renderInjuries(bundle) {
   var list = bundle.injuries || [];
   if (!list.length) {
-    document.getElementById("injuriesContent").innerHTML = '<div style="color:var(--muted);font-size:13px;">El servidor no reporta jugadores lesionados o sancionados para este encuentro.</div>';
+    document.getElementById("injuriesContent").innerHTML = '<div style="color:var(--muted);font-size:13px;">Sin lesiones o sanciones reportadas por el servidor para este partido.</div>';
     return;
   }
-  document.getElementById("injuriesContent").innerHTML = '<table><thead><tr><th>Equipo</th><th>Jugador</th><th>Motivo</th><th>Impacto Modelo</th></tr></thead><tbody>' +
+  document.getElementById("injuriesContent").innerHTML = '<table><thead><tr><th>Equipo</th><th>Jugador</th><th>Motivo</th><th>Impacto</th></tr></thead><tbody>' +
     list.map(function(i) {
-      return '<tr><td>' + i.team + '</td><td><strong>' + i.player + '</strong></td><td>' + i.reason + '</td><td>Ataque ' + Math.round((i.impactAtt || -0.028) * 100) + '% / Defensa +' + Math.round((i.impactDef || 0.028) * 100) + '%</td></tr>';
+      return '<tr><td>' + i.team + '</td><td><strong>' + i.player + '</strong></td><td>' + i.reason + '</td><td>Ataque ' + Math.round((i.impactAtt || -0.025) * 100) + '%</td></tr>';
     }).join("") + '</tbody></table>';
 }
 
 function renderPlayers(bundle) {
   var list = bundle.players || [];
   if (!list.length) {
-    document.getElementById("playersContent").innerHTML = '<div style="color:var(--muted);font-size:13px;">El servidor no dispone de estadísticas individuales para los partidos recientes de esta competición.</div>';
+    document.getElementById("playersContent").innerHTML = '<div style="color:var(--muted);font-size:13px;">Sin registros individuales disponibles en esta competición.</div>';
     return;
   }
   document.getElementById("playersContent").innerHTML = '<table><thead><tr><th>Equipo</th><th>Jugador</th><th>Remates /90\'</th><th>A Puerta /90\'</th><th>Faltas Com. /90\'</th><th>Faltas Rec. /90\'</th></tr></thead><tbody>' +
@@ -2131,7 +2989,7 @@ function renderFormAndH2H(f, bundle) {
       if (m.corners !== null) { c += m.corners; cCount++; }
       if (m.cards !== null) { y += m.cards; yCount++; }
     });
-    return "Promedio últimos " + matches.length + ": <strong>" + (g / matches.length).toFixed(2) + " goles totales</strong> · <strong>" + (cCount ? (c / cCount).toFixed(1) : "—") + " córners</strong> · <strong>" + (yCount ? (y / yCount).toFixed(1) : "—") + " tarjetas</strong>.";
+    return "Media últimos " + matches.length + ": <strong>" + (g / matches.length).toFixed(2) + " goles</strong> · <strong>" + (cCount ? (c / cCount).toFixed(1) : "—") + " córners</strong> · <strong>" + (yCount ? (y / yCount).toFixed(1) : "—") + " tarjetas</strong>.";
   }
   var html = '<h4 style="margin:0 0 6px 0;">📈 Últimos 10 de ' + f.home.name + '</h4><div style="font-size:12px;color:var(--accent);margin-bottom:6px;">' + summarize(bundle.homeMatches) + '</div>' +
     '<table><thead><tr><th>Fecha</th><th>Rival</th><th>Res.</th><th>Remates</th><th>Córners</th><th>Faltas</th><th>Tarj.</th></tr></thead><tbody>' +
@@ -2145,7 +3003,7 @@ function renderFormAndH2H(f, bundle) {
       return '<tr><td>' + m.date + '</td><td>' + m.opponent + '</td><td><strong>' + m.gf + '-' + m.ga + '</strong></td><td>' + fmtCell(m.shots) + ' (' + fmtCell(m.sot) + ')</td><td>' + fmtCell(m.corners) + '</td><td>' + fmtCell(m.fouls) + '</td><td>' + fmtCell(m.cards) + '</td></tr>';
     }).join("") + '</tbody></table>';
 
-  html += '<h4 style="margin:14px 0 6px 0;">⚔️ Últimos 5 Enfrentamientos Directos (H2H)</h4>' +
+  html += '<h4 style="margin:14px 0 6px 0;">⚔️ Últimos 5 H2H</h4>' +
     '<table><thead><tr><th>Fecha</th><th>Local</th><th>Marcador</th><th>Visitante</th></tr></thead><tbody>' +
     (bundle.h2h || []).map(function(h) {
       return '<tr><td>' + h.date + '</td><td>' + h.home + '</td><td><strong>' + h.hg + ' - ' + h.ag + '</strong></td><td>' + h.away + '</td></tr>';
@@ -2154,190 +3012,18 @@ function renderFormAndH2H(f, bundle) {
   document.getElementById("formContent").innerHTML = html;
 }
 
-// ==========================================
-// CESTA DE COMBINADAS BET365 (PARLAY BASKET)
-// ==========================================
-function escapeQuotes(str) {
-  return String(str).replace(/'/g, "\\'").replace(/"/g, "&quot;");
-}
-
-function addToBasket(fixtureId, matchLabel, marketKey, marketName, odd, prob) {
-  var existingIdx = parlayBasket.findIndex(function(item) {
-    return item.fixtureId === fixtureId && item.marketKey === marketKey;
-  });
-  if (existingIdx !== -1) {
-    parlayBasket[existingIdx].odd = Number(odd) || 1.50;
-    parlayBasket[existingIdx].prob = Number(prob) || 0.50;
-    showBasketToast("Cuota actualizada en la cesta.");
-  } else {
-    parlayBasket.push({
-      uid: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-      fixtureId: fixtureId,
-      matchLabel: matchLabel,
-      marketKey: marketKey,
-      marketName: marketName,
-      odd: Number(odd) || 1.50,
-      prob: Number(prob) || 0.50
-    });
-    showBasketToast("✅ Añadido a la cesta Bet365.");
-  }
-  saveAndRenderBasket();
-}
-
-function updateBasketItemOdd(uid, valStr) {
-  var v = Number(valStr);
-  if (!v || v < 1.01) return;
-  var item = parlayBasket.find(function(x) { return x.uid === uid; });
-  if (item) {
-    item.odd = v;
-    saveAndRenderBasket();
-  }
-}
-
-function removeFromBasket(uid) {
-  parlayBasket = parlayBasket.filter(function(x) { return x.uid !== uid; });
-  saveAndRenderBasket();
-}
-
-function clearBasket() {
-  parlayBasket = [];
-  saveAndRenderBasket();
-  showBasketToast("Cesta vaciada.");
-}
-
-function saveAndRenderBasket() {
-  try {
-    localStorage.setItem("qb_v3_basket", JSON.stringify(parlayBasket));
-  } catch (e) {}
-  renderBasket();
-}
-
-function renderBasket() {
-  var listEl = document.getElementById("basketItemsList");
-  var countBadge = document.getElementById("basketCountBadge");
-  countBadge.textContent = parlayBasket.length + (parlayBasket.length === 1 ? " sel." : " sels.");
-
-  if (!parlayBasket.length) {
-    listEl.innerHTML = '<div style="color:var(--muted);font-size:12px;text-align:center;padding:18px 8px;border:1px dashed var(--border);border-radius:9px;">Tu cesta está vacía.<br/>Pulsa <strong>«+ Cesta»</strong> en cualquier apuesta TOP o mercado para calcular la cuota total combinada.</div>';
-    document.getElementById("basketTotalOdd").textContent = "@1.00";
-    document.getElementById("basketTotalProb").textContent = "—";
-    document.getElementById("basketTotalEv").textContent = "—";
-    document.getElementById("basketPotentialReturn").textContent = "0.00 €";
-    return;
-  }
-
-  var totalOdd = 1.0;
-  var totalProb = 1.0;
-
-  listEl.innerHTML = parlayBasket.map(function(item) {
-    totalOdd *= item.odd;
-    totalProb *= item.prob;
-    return '<div class="basket-item">' +
-      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">' +
-        '<div style="font-size:11px;color:var(--muted);">' + item.matchLabel + '</div>' +
-        '<button class="btn btn-danger btn-xs" onclick="removeFromBasket(\'' + item.uid + '\')" title="Quitar">✕</button>' +
-      '</div>' +
-      '<div style="font-weight:700;font-size:12.5px;margin:3px 0 6px 0;">' + item.marketName + '</div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">' +
-        '<span style="color:var(--muted);">Prob. 1M: <strong style="color:var(--text);">' + (item.prob * 100).toFixed(1) + '%</strong></span>' +
-        '<div class="row-inline">' +
-          '<span style="color:var(--muted);">@</span>' +
-          '<input type="number" step="0.01" min="1.01" class="odd-input" style="width:68px !important;" value="' + item.odd.toFixed(2) + '" onchange="updateBasketItemOdd(\'' + item.uid + '\', this.value)" />' +
-        '</div>' +
-      '</div>' +
-    '</div>';
-  }).join("");
-
-  var ev = totalProb * totalOdd - 1;
-  var stake = Number(document.getElementById("basketStakeInput").value) || 0;
-  var potential = stake * totalOdd;
-
-  document.getElementById("basketTotalOdd").textContent = "@" + totalOdd.toFixed(2);
-  document.getElementById("basketTotalProb").textContent = (totalProb * 100).toFixed(2) + "% (Justa @" + (1 / totalProb).toFixed(2) + ")";
-  var evEl = document.getElementById("basketTotalEv");
-  evEl.textContent = (ev >= 0 ? "+" : "") + (ev * 100).toFixed(2) + "%";
-  evEl.style.color = ev >= 0 ? "#34d399" : "#f87171";
-  document.getElementById("basketPotentialReturn").textContent = potential.toFixed(2) + " €";
-}
-
-function applyKellyToBasket() {
-  if (!parlayBasket.length) return;
-  var bankroll = Number(document.getElementById("bankrollInput").value) || 1000;
-  var totalOdd = 1.0, totalProb = 1.0;
-  parlayBasket.forEach(function(x) { totalOdd *= x.odd; totalProb *= x.prob; });
-  var b = totalOdd - 1;
-  var fKelly = b > 0 ? Math.max(0, ((totalProb * b - (1 - totalProb)) / b) * 0.25) : 0;
-  var sug = Math.max(1, Math.round(bankroll * fKelly * 100) / 100);
-  document.getElementById("basketStakeInput").value = fKelly > 0 ? sug : 5;
-  renderBasket();
-  showBasketToast(fKelly > 0 ? "Stake Kelly (0.25x) aplicado." : "EV negativo: stake mínimo sugerido.");
-}
-
-function autoFillBasketWithSafeTop() {
-  var minProb = (Number(document.getElementById("minProbSlider").value) || 58) / 100;
-  var maxOdd = Number(document.getElementById("maxOddSlider").value) || 3.20;
-  var added = 0;
-
-  fixturesData.forEach(function(f) {
-    var b = rawBundleCache[f.id];
-    var s = simResultCache[f.id];
-    if (!b || !s) return;
-    var markets = buildMarketsCatalog(f, b, s);
-    var best = markets.filter(function(m) {
-      return m.topAllowed && m.prob >= minProb && ((m.activeOdd && m.activeOdd <= maxOdd) || (!m.activeOdd && m.fairOdd <= maxOdd));
-    }).sort(function(a, b2) {
-      return b2.prob - a.prob;
-    })[0];
-
-    if (best) {
-      addToBasket(f.id, f.home.name + " vs " + f.away.name, best.key, best.name, best.activeOdd || Number(best.fairOdd.toFixed(2)), best.prob);
-      added++;
-    }
-  });
-
-  if (added === 0) {
-    showBasketToast("⚠️ Analiza primero 1 o más partidos con 1M Sims.");
-  } else {
-    showBasketToast("🤖 Añadidas " + added + " selecciones TOP seguras.");
-  }
-}
-
-function copyBasketTicket() {
-  if (!parlayBasket.length) return;
-  var totalOdd = 1.0;
-  var lines = ["🎫 TICKET COMBINADA QUANTBET v3 (BET365):"];
-  parlayBasket.forEach(function(item, i) {
-    totalOdd *= item.odd;
-    lines.push((i + 1) + ". " + item.matchLabel + " -> " + item.marketName + " @" + item.odd.toFixed(2) + " (Prob 1M: " + (item.prob * 100).toFixed(1) + "%)");
-  });
-  var stake = Number(document.getElementById("basketStakeInput").value) || 0;
-  lines.push("Cuota Total: @" + totalOdd.toFixed(2) + " | Importe: " + stake.toFixed(2) + " € | Ganancia Potencial: " + (stake * totalOdd).toFixed(2) + " €");
-  var txt = lines.join(String.fromCharCode(10));
-
-  var ta = document.createElement("textarea");
-  ta.value = txt;
-  document.body.appendChild(ta);
-  ta.select();
-  try {
-    document.execCommand("copy");
-    showBasketToast("📋 Ticket copiado al portapapeles.");
-  } catch (e) {
-    showBasketToast("No se pudo copiar automáticamente.");
-  }
-  document.body.removeChild(ta);
-}
-
-function showBasketToast(msg) {
-  var el = document.getElementById("basketToast");
-  el.textContent = msg;
-  setTimeout(function() { if (el.textContent === msg) el.textContent = ""; }, 3200);
-}
-
 function switchTab(tabId, btn) {
   document.querySelectorAll(".tab-pane").forEach(function(p) { p.style.display = "none"; });
   document.querySelectorAll(".tab-btn").forEach(function(b) { b.classList.remove("active"); });
   document.getElementById(tabId).style.display = "block";
   if (btn) btn.classList.add("active");
+}
+
+function clearLocalCaches() {
+  rawBundleCache = {};
+  oddsLeagueCache = {};
+  allDaySimSummary = {};
+  setLog("🧹 Cachés locales limpiadas correctamente.");
 }
 
 function openAuditModal() {
@@ -2349,7 +3035,45 @@ function closeAuditModal() {
   document.getElementById("auditModal").style.display = "none";
 }
 
-initApp();
+function initApp() {
+  try {
+    var savedKey = localStorage.getItem("qb_api_key");
+    if (!savedKey || savedKey === "Fee0fdb06a92e459511d41ba7f72b60a") {
+      savedKey = DEFAULT_KEY;
+      localStorage.setItem("qb_api_key", savedKey);
+    }
+    var apiInp = document.getElementById("apiKeyInput");
+    if (apiInp) apiInp.value = savedKey;
+
+    var savedOddsKey = localStorage.getItem("qb_the_odds_api_key");
+    if (!savedOddsKey || savedOddsKey === "a23a2b04f64fdbe90fd893c14a4b0-b8b") {
+      savedOddsKey = DEFAULT_THE_ODDS_KEY;
+      localStorage.setItem("qb_the_odds_api_key", savedOddsKey);
+    }
+    var oddsInp = document.getElementById("oddsApiKeyInput");
+    if (oddsInp) oddsInp.value = savedOddsKey;
+
+    var today = new Date();
+    var yyyy = today.getFullYear();
+    var mm = String(today.getMonth() + 1).padStart(2, "0");
+    var dd = String(today.getDate()).padStart(2, "0");
+    var dateInp = document.getElementById("dateInput");
+    if (dateInp) dateInp.value = yyyy + "-" + mm + "-" + dd;
+
+    populateLeaguesDropdown("");
+    loadSavedTicketsFromStorage();
+    renderDecayBars();
+    renderBasket();
+    verifyApiKey();
+    verifyTheOddsApiKey();
+    loadAllDayFixturesList();
+    loadFixturesForDate();
+  } catch (err) {
+    console.error("Init error:", err);
+  }
+}
+
+window.addEventListener("DOMContentLoaded", initApp);
 </script>
 </body>
 </html>
